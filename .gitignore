@@ -16,3 +16,4 @@ coverage/
 /app/public/content/
 /app/test-results/
 /app/playwright-report/
+.neon
