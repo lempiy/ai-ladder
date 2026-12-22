@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+/server/bin/
+.env
+.env.*
+!.env.example
+.DS_Store
+.wrangler/
+# Personal data: never commit
+/content/learner-profile.yaml
+/BRIEF.md

@@ -1,0 +1,14 @@
+{
+  "name": "@ai-ladder/tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16"
+  }
+}

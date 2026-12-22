@@ -1,0 +1,29 @@
+/* Design tokens from the brief, section 13. Dark is the default theme. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1416;
+  --surface: #151c1f;
+  --surface-raised: #1a2226;
+  --line: #2c373b;
+  --text: #e8eef0;
+  --text-muted: #9aa6aa;
+  --accent: #4fb3b9;
+  --on-accent: #0b1a1c;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+p {
+  color: var(--text-muted);
+}
