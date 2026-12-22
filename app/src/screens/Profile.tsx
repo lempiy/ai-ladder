@@ -1,29 +1,32 @@
 import { useState } from 'react';
 import { latestProfile } from '../core/store';
 import { useApp } from '../ui/context';
+import { AccountSection } from '../ui/Account';
 import { InstallSection } from '../ui/InstallCard';
 import { ProfileForm } from './Onboarding';
 
-export function Profile() {
+export function Profile({ signIn }: { signIn?: string }) {
   const { bundle, events, progress, termName } = useApp();
   const [saved, setSaved] = useState(false);
+  const profile = latestProfile(events);
   const weak = [...progress.weak].map(termName);
   return (
     <main>
       <h1>Профіль</h1>
       <p>Слабкі концепти: {weak.length ? weak.join(', ') : 'поки немає'}.</p>
+      <AccountSection signIn={signIn} />
+      <h2>Про вас</h2>
       <ProfileForm
+        // Answers can arrive from another device while the page is open.
+        key={JSON.stringify(profile)}
         bundle={bundle}
-        initial={latestProfile(events)}
+        initial={profile}
         submitLabel="Зберегти"
         onSaved={() => setSaved(true)}
       />
       <p role="status">{saved && 'Збережено.'}</p>
       <InstallSection />
-      <p className="muted small">
-        Прогрес поки зберігається лише на цьому пристрої: очищення даних сайту його видалить. Версія
-        контенту: {bundle.version}.
-      </p>
+      <p className="muted small">Версія контенту: {bundle.version}.</p>
     </main>
   );
 }

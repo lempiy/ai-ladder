@@ -36,3 +36,7 @@ export type AppEvent = EventBody & {
   /** 0 until the server has it. A number, because IndexedDB cannot index booleans. */
   synced: 0 | 1;
 };
+
+/** By the time on the device. Timestamps are all in the format of toISOString, so text order works. */
+export const inOrder = (events: AppEvent[]) =>
+  [...events].sort((a, b) => (a.clientTs < b.clientTs ? -1 : a.clientTs > b.clientTs ? 1 : 0));

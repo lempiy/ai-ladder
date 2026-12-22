@@ -2,7 +2,12 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
+/** In production a Pages Function does this: functions/api/[[path]].ts. */
+const proxy = { '/api': process.env.API_ORIGIN ?? 'http://localhost:8080' };
+
 export default defineConfig({
+  server: { proxy },
+  preview: { proxy },
   plugins: [
     react(),
     VitePWA({
@@ -10,6 +15,8 @@ export default defineConfig({
       workbox: {
         // Lessons and fonts have to be there before the first offline launch.
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
+        // Sign-in opens /api/... as a page: it has to reach the server, not the cached app.
+        navigateFallbackDenylist: [/^\/api\//],
         globIgnores: ['**/*-{greek,greek-ext,vietnamese}-*', '404.html'],
       },
       manifest: {

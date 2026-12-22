@@ -5,9 +5,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { listenForInstall } from './ui/install';
+import { startSync } from './ui/sync';
 import { UpdateBanner } from './ui/UpdateBanner';
 
 listenForInstall();
+startSync();
 
 const element = document.getElementById('root');
 if (!element) throw new Error('#root is missing from index.html');
