@@ -75,8 +75,8 @@ function options(args: string[]) {
 /** Loads content and reports problems. Returns undefined if there are errors. */
 async function loadValid(dir: string, log: Log): Promise<Content | undefined> {
   const { content, problems } = await loadContent(dir);
-  for (const p of problems) log(`${p.level}: ${p.file}: ${p.message}`);
-  const errors = problems.filter((p) => p.level === 'error').length;
+  for (const p of problems) log(`error: ${p.file}: ${p.message}`);
+  const errors = problems.length;
   if (errors === 0) return content;
   log(`${errors} error(s)`);
 }

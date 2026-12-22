@@ -107,6 +107,28 @@ test('a term opens from the lesson and goes to the cards', async ({ page }) => {
   await expect(sheet).toBeHidden();
 });
 
+test('interactives respond in the lessons that use them', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/lesson/p1-l08-kv-cache');
+  const kv = page.getByRole('region', { name: "Як заповнюється пам'ять" });
+  for (let i = 0; i < 3; i++) await kv.getByRole('button', { name: 'Вперед' }).click();
+  await expect(kv.getByText('У черзі: D')).toBeVisible();
+  await expect(kv.getByRole('button', { name: 'Вперед' })).toBeDisabled();
+
+  const gpu = page.getByRole('region', { name: 'Скільки запитів уміститься?' });
+  await expect(gpu.getByRole('status')).toContainText('Максимум запитів: 52');
+  await gpu.getByRole('slider').fill('60');
+  await expect(gpu.getByRole('status')).toContainText('Не влізе');
+  await gpu.getByRole('button', { name: 'INT4' }).click();
+  await expect(gpu.getByRole('status')).toContainText('Влізе');
+
+  await page.goto('/#/lesson/p1-l09-batching');
+  const batching = page.getByRole('region', { name: 'Та сама черга, два способи' });
+  await expect(batching.getByText('Static, кроків: 48')).toBeVisible();
+  await batching.getByRole('button', { name: 'Однакова' }).click();
+  await expect(batching.getByText('кроків: 24')).toHaveCount(2);
+});
+
 for (const colorScheme of ['dark', 'light'] as const) {
   for (const width of [360, 1280]) {
     test(`layout and accessibility: ${colorScheme}, ${width}px`, async ({ page }) => {
@@ -121,6 +143,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         'review',
         ...ids.flatMap((id) => [`lesson/${id}`, `quiz/${id}`]),
       ];
+      test.setTimeout(5_000 * routes.length);
       for (const route of routes) {
         await page.goto(`/#/${route}`);
         await expect(

@@ -67,6 +67,26 @@ function textOf(node: Element): string {
   return node.children.map((c) => (c.type === 'text' ? c.value : '')).join('');
 }
 
+/** Makes wide tables scrollable from the keyboard, and empty corner headers plain cells. */
+function accessibleTables() {
+  return (tree: Root) => {
+    visit(tree, 'element', (node, index, parent) => {
+      if (node.tagName !== 'table' || !parent || index === undefined) return;
+      const wrapper: Element = {
+        type: 'element',
+        tagName: 'div',
+        properties: { className: ['table'], role: 'group', ariaLabel: 'Таблиця', tabIndex: 0 },
+        children: [node],
+      };
+      parent.children[index] = wrapper;
+      visit(node, 'element', (cell) => {
+        if (cell.tagName === 'th' && cell.children.length === 0) cell.tagName = 'td';
+      });
+      return SKIP;
+    });
+  };
+}
+
 export function renderMarkdown(markdown: string, match: TermMatcher, { plain = false } = {}) {
   const terms = new Set<string>();
   const html = unified()
@@ -74,6 +94,7 @@ export function renderMarkdown(markdown: string, match: TermMatcher, { plain = f
     .use(remarkGfm)
     .use(remarkRehype)
     .use(() => linkTerms(match, plain, terms))
+    .use(accessibleTables)
     .use(rehypeStringify)
     .processSync(markdown)
     .toString();

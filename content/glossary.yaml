@@ -111,3 +111,178 @@
   short: "Збереження чисел з меншою точністю, наприклад INT8 замість FP16. Менше пам'яті, але можлива втрата якості."
   first_lesson: p1-l03-transformer
   source: 'https://arxiv.org/abs/2210.17323'
+- id: logit
+  term: 'логіт'
+  en: 'logit'
+  aliases: ['логіта', 'логіти', 'логітів', 'логітами', 'логітам']
+  short: 'Сира оцінка, яку модель дає кожному токену словника перед вибором наступного. Softmax перетворює логіти на ймовірності.'
+  first_lesson: p1-l04-sampling
+  source: 'https://arxiv.org/abs/1904.09751'
+- id: temperature
+  term: 'temperature'
+  en: 'temperature'
+  aliases: ['температура', 'температури', 'температуру', 'температурою']
+  short: 'Число, на яке ділять логіти перед softmax. Менше — найімовірніший токен виграє частіше, більше — шанси вирівнюються.'
+  first_lesson: p1-l04-sampling
+  source: 'https://arxiv.org/abs/1904.09751'
+- id: top-p
+  term: 'top-p'
+  en: 'top-p, nucleus sampling'
+  aliases: ['nucleus sampling']
+  short: 'Вибір лише з найменшого набору найімовірніших токенів, чиї ймовірності разом дають щонайменше p. Решту відкидають.'
+  first_lesson: p1-l04-sampling
+  source: 'https://arxiv.org/abs/1904.09751'
+- id: greedy-decoding
+  term: 'жадібний вибір'
+  en: 'greedy decoding'
+  aliases: ['жадібного вибору', 'жадібним вибором', 'greedy decoding']
+  short: 'Завжди брати найімовірніший токен. Саме це означає temperature 0.'
+  first_lesson: p1-l04-sampling
+  source: 'https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/'
+- id: vram
+  term: "пам'ять GPU"
+  en: 'GPU memory, VRAM'
+  aliases: ["пам'яті GPU", "пам'яттю GPU", 'VRAM']
+  short: "Власна швидка пам'ять відеокарти. У ній лежать ваги моделі, KV-кеш і службові буфери."
+  first_lesson: p1-l05-gpu-memory
+  source: 'https://www.nvidia.com/en-us/data-center/h100/'
+- id: memory-bandwidth
+  term: "пропускна здатність пам'яті"
+  en: 'memory bandwidth'
+  aliases: ["пропускної здатності пам'яті", "пропускну здатність пам'яті", 'memory bandwidth']
+  short: "Скільки байтів за секунду GPU читає зі своєї пам'яті. Обмежує швидкість генерації, бо на кожному кроці треба прочитати всі ваги."
+  first_lesson: p1-l05-gpu-memory
+  source: 'https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices'
+- id: prefill
+  term: 'prefill'
+  en: 'prefill'
+  aliases: []
+  short: 'Перша фаза запиту: модель обробляє весь промпт паралельно, заповнює KV-кеш і видає перший токен. Впирається в обчислення.'
+  first_lesson: p1-l06-prefill-decode
+  source: 'https://arxiv.org/abs/2403.02310'
+- id: decode
+  term: 'decode'
+  en: 'decode'
+  aliases: []
+  short: "Друга фаза запиту: модель генерує решту токенів, по одному за крок. Впирається в читання з пам'яті."
+  first_lesson: p1-l06-prefill-decode
+  source: 'https://arxiv.org/abs/2403.02310'
+- id: chunked-prefill
+  term: 'chunked prefill'
+  en: 'chunked prefill'
+  aliases: ['chunked prefills']
+  short: 'Prefill довгого промпту частинами, між якими сервер не зупиняє генерацію для інших запитів.'
+  first_lesson: p1-l06-prefill-decode
+  source: 'https://arxiv.org/abs/2403.02310'
+- id: ttft
+  term: 'TTFT'
+  en: 'time to first token'
+  aliases: ['time to first token']
+  short: 'Час від відправлення запиту до першого токена відповіді. Містить чергу, мережу і prefill.'
+  first_lesson: p1-l07-metrics
+  source: 'https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html'
+- id: tpot
+  term: 'TPOT'
+  en: 'time per output token, inter-token latency (ITL)'
+  aliases: ['ITL']
+  short: 'Середній час між сусідніми токенами відповіді після першого. Визначає, наскільки швидко тече текст.'
+  first_lesson: p1-l07-metrics
+  source: 'https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html'
+- id: throughput
+  term: 'throughput'
+  en: 'throughput'
+  aliases: []
+  short: 'Скільки токенів або запитів за секунду система обробляє разом для всіх. Нічого не каже про те, скільки чекав кожен.'
+  first_lesson: p1-l07-metrics
+  source: 'https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html'
+- id: goodput
+  term: 'goodput'
+  en: 'goodput'
+  aliases: []
+  short: 'Найбільший потік запитів, за якого задана їх частка вкладається в цілі за TTFT і TPOT.'
+  first_lesson: p1-l07-metrics
+  source: 'https://arxiv.org/abs/2401.09670'
+- id: paged-attention
+  term: 'PagedAttention'
+  en: 'PagedAttention'
+  aliases: []
+  short: "Спосіб зберігати KV-кеш невеликими блоками в будь-якому місці пам'яті, як сторінки віртуальної пам'яті. Основа vLLM."
+  first_lesson: p1-l08-kv-cache
+  source: 'https://arxiv.org/abs/2309.06180'
+- id: preemption
+  term: 'витіснення'
+  en: 'preemption'
+  aliases: ['витісненням', 'витісненню', 'preemption']
+  short: 'Коли місця для KV-кешу бракує, сервер звільняє кеш одного із запитів, а пізніше обчислює його наново.'
+  first_lesson: p1-l08-kv-cache
+  source: 'https://docs.vllm.ai/en/latest/configuration/optimization.html'
+- id: static-batching
+  term: 'static batching'
+  en: 'static batching'
+  aliases: []
+  short: 'Група запитів стартує разом і тримає всі місця, доки не завершиться найдовший.'
+  first_lesson: p1-l09-batching
+  source: 'https://www.anyscale.com/blog/continuous-batching-llm-inference'
+- id: continuous-batching
+  term: 'continuous batching'
+  en: 'continuous batching, iteration-level scheduling'
+  aliases: ['iteration-level scheduling']
+  short: 'Склад групи змінюється після кожного кроку генерації: завершений запит виходить, новий одразу займає його місце.'
+  first_lesson: p1-l09-batching
+  source: 'https://www.usenix.org/conference/osdi22/presentation/yu'
+- id: sse
+  term: 'SSE'
+  en: 'server-sent events'
+  aliases: ['server-sent events']
+  short: 'Потік подій від сервера до клієнта в межах однієї звичайної HTTP-відповіді. Так провайдери віддають токени по мірі генерації.'
+  first_lesson: p1-l10-provider-api
+  source: 'https://html.spec.whatwg.org/multipage/server-sent-events.html'
+- id: token-limits
+  term: 'ліміт токенів'
+  en: 'TPM, ITPM, OTPM: tokens per minute'
+  aliases: ['ліміту токенів', 'ліміти токенів', 'лімітів токенів', 'TPM', 'ITPM', 'OTPM']
+  short: 'Скільки токенів за хвилину дозволяє провайдер. Діє окремо від ліміту запитів, а вхідні й вихідні токени можуть рахуватися окремо.'
+  first_lesson: p1-l10-provider-api
+  source: 'https://platform.claude.com/docs/en/api/rate-limits'
+- id: reasoning-tokens
+  term: 'reasoning-токени'
+  en: 'reasoning tokens, thinking tokens'
+  aliases: ['reasoning-токенів', 'reasoning-токенами', 'reasoning-токенам']
+  short: 'Токени, якими модель «міркує» перед відповіддю. У тексті їх не видно, але вони займають контекст і оплачуються як output.'
+  first_lesson: p1-l10-provider-api
+  source: 'https://developers.openai.com/api/docs/guides/reasoning'
+- id: prompt-caching
+  term: 'prompt caching'
+  en: 'prompt caching'
+  aliases: []
+  short: 'Повторне використання вже обробленого початку промпту. Прочитані з кешу токени коштують у рази дешевше за звичайні вхідні.'
+  first_lesson: p1-l11-cost
+  source: 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching'
+- id: token-price
+  term: 'ціна токенів'
+  en: 'input and output token pricing'
+  aliases: ['ціни токенів', 'ціну токенів']
+  short: 'Окремий тариф за мільйон вхідних, кешованих і вихідних токенів. Вихідні зазвичай у кілька разів дорожчі за вхідні.'
+  first_lesson: p1-l11-cost
+  source: 'https://platform.claude.com/docs/en/about-claude/pricing'
+- id: warm-up
+  term: 'прогрів'
+  en: 'warm-up'
+  aliases: ['прогріву', 'прогрівом', 'warm-up']
+  short: "Перші запити заміру, які відкидають: вони платять за нове з'єднання й порожні кеші та спотворюють результат."
+  first_lesson: p1-l12-benchmarking
+  source: 'https://docs.vllm.ai/en/latest/benchmarking/cli.html'
+- id: open-loop
+  term: 'відкрите навантаження'
+  en: 'open-loop load'
+  aliases: ['відкритого навантаження', 'відкритим навантаженням', 'open loop']
+  short: 'Запити надходять за власним розкладом і не чекають на попередні відповіді. Так поводяться незалежні користувачі.'
+  first_lesson: p1-l12-benchmarking
+  source: 'https://www.usenix.org/conference/nsdi-06/open-versus-closed-cautionary-tale'
+- id: closed-loop
+  term: 'замкнене навантаження'
+  en: 'closed-loop load'
+  aliases: ['замкненого навантаження', 'замкненим навантаженням', 'closed loop']
+  short: 'Новий запит надсилається лише після відповіді на попередній. Повільна система сама зменшує навантаження на себе й приховує чергу.'
+  first_lesson: p1-l12-benchmarking
+  source: 'https://www.usenix.org/conference/nsdi-06/open-versus-closed-cautionary-tale'

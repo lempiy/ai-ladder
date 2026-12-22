@@ -89,7 +89,7 @@ describe('validate rejects', () => {
       LESSON,
       'minutes: 5',
       'minutes: 5\ninteractive: nope',
-      'unknown interactive',
+      'interactive: Invalid option',
     ],
     ['a typo in a field name', LESSON, 'minutes:', 'minuts:', 'minuts'],
     ['an answer outside the options', QUIZ, 'answer: 0', 'answer: 9', 'missing option'],
@@ -108,13 +108,6 @@ describe('validate rejects', () => {
     expect(output).toContain(message);
     expect(code).toBe(1);
   });
-});
-
-test('a planned interactive is only a warning', async () => {
-  await edit(LESSON, 'minutes: 5', 'minutes: 5\ninteractive: kv-cache-fill');
-  const { code, output } = await run('validate', '--content', dir);
-  expect(output).toContain('warning');
-  expect(code).toBe(0);
 });
 
 test('build leaves drafts out unless asked, and versions follow content', async () => {

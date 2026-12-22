@@ -45,6 +45,17 @@ test('in plain words, links only the naming block', () => {
   expect(linked(md, true)).toEqual(['kv-cache']);
 });
 
+test('tables scroll from the keyboard and have no empty headers', () => {
+  const { html } = renderMarkdown('| | A |\n|---|---|\n| b | кеш |', match);
+  expect(html).toMatch(
+    /^<div class="table" role="group" aria-label="Таблиця" tabindex="0"><table>/,
+  );
+  expect(html.match(/<table>/g)).toHaveLength(1);
+  expect(html).toContain('<td></td>');
+  expect(html).toContain('<th>A</th>');
+  expect(html).toContain('data-term="cache"');
+});
+
 test('counts words, not markup', () => {
   expect(countWords("**Пам'ять** — це [KV-кеш](https://a.b/c d), 16,1 ГБ")).toBe(5);
 });

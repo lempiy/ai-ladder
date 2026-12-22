@@ -1,7 +1,7 @@
 /** The JSON the PWA loads. The app imports these types, so a format change breaks its typecheck. */
-import type { LessonMeta, Question, Roadmap, Term } from './schema';
+import type { InteractiveId, LessonMeta, Question, Roadmap, Term } from './schema';
 
-export type { Question, Term };
+export type { InteractiveId, Question, Term };
 
 export interface BundleLesson extends LessonMeta {
   /** HTML with glossary terms as <button data-term>. Built from our own Markdown, raw HTML dropped. */

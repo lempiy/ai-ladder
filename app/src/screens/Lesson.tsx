@@ -1,6 +1,7 @@
 import type { BundleLesson } from '@ai-ladder/tools/bundle';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { completeLesson } from '../core/store';
+import { Interactive } from '../interactives';
 import { askClaude, otherAnalogy } from '../ui/claude';
 import { useApp } from '../ui/context';
 import { navigate } from '../ui/router';
@@ -49,6 +50,12 @@ export function Lesson({ lesson }: { lesson: BundleLesson }) {
         }}
         dangerouslySetInnerHTML={{ __html: lesson.html[view] }}
       />
+      {view === 'main' && (
+        <>
+          <Interactive id={lesson.explainer} />
+          <Interactive id={lesson.interactive} />
+        </>
+      )}
       {view === 'plain' ? (
         <button
           type="button"
