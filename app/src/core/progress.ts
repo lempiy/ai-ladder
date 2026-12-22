@@ -1,5 +1,5 @@
 import { addDays, weekStart } from './day';
-import type { AppEvent } from './events';
+import { type AppEvent, inOrder } from './events';
 
 export const XP = { lesson: 10, correctAnswer: 4, quizMax: 20, review: 2 };
 
@@ -26,7 +26,7 @@ export interface Progress {
   finishedToday: boolean;
 }
 
-/** XP shown here is a forecast: once sync exists, the server's number wins. */
+/** The same events give the same progress on every device. */
 export function computeProgress(events: AppEvent[], today: string): Progress {
   const read = new Set<string>();
   const done = new Set<string>();
@@ -38,7 +38,7 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
   let perfectRun = 0;
   let finishedToday = false;
 
-  for (const e of [...events].sort((a, b) => a.clientTs.localeCompare(b.clientTs))) {
+  for (const e of inOrder(events)) {
     switch (e.type) {
       case 'lesson_completed':
         read.add(e.payload.lessonId);

@@ -1,6 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef } from 'react';
-import { addTermCard, db } from '../core/store';
+import { termCardId } from '../core/cards';
+import { addTermCard } from '../core/store';
 import { askClaude, termQuestion } from './claude';
 import { findTerm, useApp } from './context';
 
@@ -16,10 +16,10 @@ export function TermSheet({
   anchor?: DOMRect;
   onClose: () => void;
 }) {
-  const { bundle } = useApp();
+  const { bundle, cards } = useApp();
   const ref = useRef<HTMLDialogElement>(null);
   const term = findTerm(bundle, id);
-  const saved = useLiveQuery(() => db.cards.get(`term:${id}`), [id]);
+  const saved = cards.some((c) => c.id === termCardId(id));
 
   useEffect(() => ref.current?.showModal(), []);
 
@@ -52,7 +52,7 @@ export function TermSheet({
           <button
             type="button"
             className="btn"
-            disabled={Boolean(saved)}
+            disabled={saved}
             onClick={() => void addTermCard(term, bundle)}
           >
             {saved ? 'Уже в картках' : 'У картки'}

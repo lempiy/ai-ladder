@@ -1,0 +1,18 @@
+# Local Postgres for development and tests. Production uses Neon.
+name: ai-ladder
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ladder
+      POSTGRES_PASSWORD: ladder
+      POSTGRES_DB: ladder
+    ports: ['127.0.0.1:55432:5432']
+    # Nothing here needs to survive a restart.
+    tmpfs: [/var/lib/postgresql]
+    command: postgres -c fsync=off
+    healthcheck:
+      test: pg_isready -U ladder -h 127.0.0.1
+      interval: 1s
+      timeout: 3s
+      retries: 30

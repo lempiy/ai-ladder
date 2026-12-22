@@ -136,6 +136,67 @@ test('offers to install the app, and remembers a refusal', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Встановити застосунок' })).toBeVisible();
 });
 
+test('progress moves between two devices, and signing out clears one of them', async ({
+  browser,
+}) => {
+  const account = { name: 'fakeidp_subject', value: crypto.randomUUID(), url: 'http://localhost' };
+  const device = async () => {
+    const context = await browser.newContext();
+    await context.addCookies([account]);
+    return { context, page: await context.newPage() };
+  };
+  const phone = await device();
+  const bundle = await start(phone.page);
+  // From now on the service worker answers page loads; sign-in still has to reach the server.
+  await phone.page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await phone.page.reload();
+  await phone.page.getByRole('link', { name: 'Профіль' }).click();
+  await phone.page.getByRole('link', { name: 'Увійти через Google' }).click();
+  await expect(phone.page.getByText('Усе синхронізовано')).toBeVisible();
+
+  // Offline on the phone: the lesson and the test wait in the queue.
+  await phone.context.setOffline(true);
+  await phone.page.goto('/#/');
+  await phone.page.getByRole('link', { name: 'Почати' }).click();
+  await phone.page.getByRole('button', { name: 'До тесту' }).click();
+  for (const q of mainQuestions(bundle)) await answer(phone.page, q, true);
+  await phone.page.getByRole('link', { name: 'На головну' }).click();
+  await expect(phone.page.getByText('30 XP')).toBeVisible();
+  await phone.context.setOffline(false);
+  await phone.page.getByRole('link', { name: 'Профіль' }).click();
+  await expect(phone.page.getByText('Усе синхронізовано')).toBeVisible();
+
+  // The laptop signs in from the first screen and skips the questions.
+  const laptop = await device();
+  await laptop.page.goto('/');
+  await laptop.page.getByRole('link', { name: 'Увійдіть' }).click();
+  await expect(laptop.page.getByText('Усе синхронізовано')).toBeVisible();
+  await laptop.page.getByRole('link', { name: 'Головна' }).click();
+  await expect(laptop.page.getByText('30 XP')).toBeVisible();
+  await laptop.page.getByRole('link', { name: 'Повторити' }).click();
+  await laptop.page.getByRole('button', { name: 'Показати відповідь' }).click();
+  await laptop.page.getByRole('button', { name: 'Добре' }).click();
+  await laptop.page.goto('/#/profile');
+  await expect(laptop.page.getByText('Усе синхронізовано')).toBeVisible();
+
+  // And back: the review from the laptop reaches the phone.
+  await phone.page.reload();
+  await phone.page.getByRole('link', { name: 'Головна' }).click();
+  await expect(phone.page.getByText('32 XP')).toBeVisible();
+
+  await laptop.page.getByRole('button', { name: 'Вийти' }).click();
+  await expect(laptop.page.getByRole('heading', { name: 'Вітаю!' })).toBeVisible();
+  await laptop.page.reload();
+  await expect(laptop.page.getByRole('heading', { name: 'Вітаю!' })).toBeVisible();
+  await phone.page.reload();
+  await expect(phone.page.getByText('32 XP')).toBeVisible();
+});
+
+test('explains why sign-in did not work', async ({ page }) => {
+  await page.goto('/#/profile/denied');
+  await expect(page.getByRole('alert')).toContainText('не має доступу');
+});
+
 test('interactives respond in the lessons that use them', async ({ page }) => {
   await start(page);
   await page.goto('/#/lesson/p1-l08-kv-cache');

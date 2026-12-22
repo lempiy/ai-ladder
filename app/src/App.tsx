@@ -1,6 +1,7 @@
 import type { Bundle } from '@ai-ladder/tools/bundle';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
+import { cardsFromEvents } from './core/cards';
 import { localDay } from './core/day';
 import { computeProgress } from './core/progress';
 import { db, latestProfile } from './core/store';
@@ -17,7 +18,6 @@ import { TermSheet } from './ui/TermSheet';
 
 export function App({ bundle }: { bundle: Bundle }) {
   const events = useLiveQuery(() => db.events.toArray());
-  const cards = useLiveQuery(() => db.cards.toArray());
   const [screen = '', id = ''] = useRoute();
   const [term, setTerm] = useState<{ id: string; anchor?: DOMRect }>();
   const today = localDay(new Date());
@@ -29,19 +29,20 @@ export function App({ bundle }: { bundle: Bundle }) {
   }, [screen, id, onboarded]);
 
   const state = useMemo(() => {
-    if (!events || !cards) return null;
+    if (!events) return null;
     return {
       bundle,
       events,
-      cards,
+      cards: cardsFromEvents(events, bundle),
       progress: computeProgress(events, today),
       openTerm: (termId: string, anchor?: DOMRect) => setTerm({ id: termId, anchor }),
       termName: (termId: string) => findTerm(bundle, termId)?.term ?? termId,
     };
-  }, [bundle, events, cards, today]);
+  }, [bundle, events, today]);
 
   if (!state) return null;
-  if (!onboarded) return <Onboarding bundle={bundle} />;
+  if (!onboarded)
+    return <Onboarding bundle={bundle} signIn={screen === 'profile' ? id : undefined} />;
 
   const lesson = bundle.lessons.find((l) => l.id === id);
   const focused = (screen === 'lesson' || screen === 'quiz') && lesson;
@@ -56,7 +57,7 @@ export function App({ bundle }: { bundle: Bundle }) {
       ) : screen === 'glossary' ? (
         <Glossary />
       ) : screen === 'profile' ? (
-        <Profile />
+        <Profile signIn={id} />
       ) : (
         <Home />
       )}

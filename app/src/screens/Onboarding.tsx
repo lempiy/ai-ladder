@@ -2,6 +2,8 @@ import type { Bundle } from '@ai-ladder/tools/bundle';
 import { useState } from 'react';
 import type { ProfileAnswers } from '../core/events';
 import { saveProfile } from '../core/store';
+import { SignIn, SignInProblem } from '../ui/Account';
+import { useSync } from '../ui/sync';
 
 const QUESTIONS: { key: keyof ProfileAnswers; label: string; hint: string }[] = [
   {
@@ -68,13 +70,26 @@ export function ProfileForm({
   );
 }
 
-export function Onboarding({ bundle }: { bundle: Bundle }) {
+export function Onboarding({ bundle, signIn }: { bundle: Bundle; signIn?: string }) {
+  const { state } = useSync();
+  // Back from Google: the answers from the other device may be on their way.
+  if (signIn === 'signed-in' && state === 'syncing') {
+    return (
+      <main className="center">
+        <p role="status">Завантажуємо ваш прогрес…</p>
+      </main>
+    );
+  }
   return (
     <main>
       <h1>Вітаю!</h1>
       <p>
         15 хвилин на день: урок, тест і повторення. Спершу п’ять коротких питань, щоб пояснення
         підходили саме вам. Будь-яке можна пропустити й змінити пізніше.
+      </p>
+      <SignInProblem result={signIn} />
+      <p>
+        Уже вчитеся на іншому пристрої? <SignIn>Увійдіть</SignIn>, і питання не знадобляться.
       </p>
       <ProfileForm bundle={bundle} submitLabel="Почати" />
     </main>
