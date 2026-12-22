@@ -5,7 +5,6 @@ import type { z } from 'zod';
 import { type LessonSource, parseLesson, sectionProblems } from './lesson';
 import {
   glossarySchema,
-  INTERACTIVES,
   type Lab,
   labSchema,
   type LessonMeta,
@@ -33,12 +32,11 @@ export interface Content {
 export interface Problem {
   file: string;
   message: string;
-  level: 'error' | 'warning';
 }
 
 export async function loadContent(dir: string) {
   const problems: Problem[] = [];
-  const error = (file: string, message: string) => problems.push({ file, message, level: 'error' });
+  const error = (file: string, message: string) => problems.push({ file, message });
 
   async function read<T>(file: string, schema: z.ZodType<T>): Promise<T | undefined> {
     try {
@@ -100,8 +98,7 @@ export async function loadContent(dir: string) {
 /** Rules that span files. */
 export function crossCheck({ roadmap, glossary, lessons }: Content): Problem[] {
   const problems: Problem[] = [];
-  const add = (file: string, message: string, level: Problem['level'] = 'error') =>
-    problems.push({ file, message, level });
+  const add = (file: string, message: string) => problems.push({ file, message });
 
   const planned = roadmap.phases.flatMap((p) =>
     p.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, phase: p.id, module: m.id }))),
@@ -144,12 +141,6 @@ export function crossCheck({ roadmap, glossary, lessons }: Content): Problem[] {
     for (const c of meta.concepts)
       if (!questions.some((q) => q.concepts.includes(c)))
         add(quizFile, `no question checks concept "${c}"`);
-    for (const name of [meta.interactive, meta.explainer]) {
-      if (!name) continue;
-      if (!Object.hasOwn(INTERACTIVES, name)) add(file, `unknown interactive "${name}"`);
-      else if (INTERACTIVES[name as keyof typeof INTERACTIVES] === 'planned')
-        add(file, `interactive "${name}" is not built yet`, 'warning');
-    }
     for (const dup of duplicates(questions.map((q) => q.id)))
       add(quizFile, `question "${dup}" is defined twice`);
     const reserve = questions.filter((q) => q.reserve).length;

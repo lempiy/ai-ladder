@@ -3,11 +3,14 @@ import { z } from 'zod';
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use kebab-case');
 const httpsUrl = z.url({ protocol: /^https$/ });
 
-export const INTERACTIVES = {
-  'gpu-memory-calculator': 'planned',
-  'kv-cache-fill': 'planned',
-  'batching-simulator': 'planned',
-} as const satisfies Record<string, 'ready' | 'planned'>;
+/** Each id has a component in app/src/interactives; the app's typecheck enforces it. */
+export const INTERACTIVES = [
+  'gpu-memory-calculator',
+  'kv-cache-fill',
+  'batching-simulator',
+] as const;
+export type InteractiveId = (typeof INTERACTIVES)[number];
+const interactive = z.enum(INTERACTIVES);
 
 export const lessonMetaSchema = z.strictObject({
   id,
@@ -18,8 +21,8 @@ export const lessonMetaSchema = z.strictObject({
   minutes: z.int().min(1).max(10),
   prerequisites: z.array(id),
   concepts: z.array(id).min(1),
-  interactive: id.optional(),
-  explainer: id.optional(),
+  interactive: interactive.optional(),
+  explainer: interactive.optional(),
   video: z
     .strictObject({
       youtube_id: z.string().min(1),
