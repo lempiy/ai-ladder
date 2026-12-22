@@ -10,7 +10,7 @@ export default defineConfig({
       workbox: {
         // Lessons and fonts have to be there before the first offline launch.
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
-        globIgnores: ['**/*-{greek,greek-ext,vietnamese}-*'],
+        globIgnores: ['**/*-{greek,greek-ext,vietnamese}-*', '404.html'],
       },
       manifest: {
         name: 'AI Ladder',
