@@ -1,9 +1,10 @@
 import type { Bundle } from '@ai-ladder/tools/bundle';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import type { ProfileAnswers } from '../core/events';
-import { saveProfile } from '../core/store';
+import { db, saveProfile } from '../core/store';
 import { SignIn, SignInProblem } from '../ui/Account';
-import { useSync } from '../ui/sync';
+import { syncNow, useSync } from '../ui/sync';
 
 const QUESTIONS: { key: keyof ProfileAnswers; label: string; hint: string }[] = [
   {
@@ -71,9 +72,11 @@ export function ProfileForm({
 }
 
 export function Onboarding({ bundle, signIn }: { bundle: Bundle; signIn?: string }) {
-  const { state } = useSync();
+  const { state, at } = useSync();
+  const account = useLiveQuery(() => db.account.get('account'));
   // Back from Google: the answers from the other device may be on their way.
-  if (signIn === 'signed-in' && state === 'syncing') {
+  // Only the first time: later syncs must not replace a half-filled form.
+  if (signIn === 'signed-in' && state === 'syncing' && !at) {
     return (
       <main className="center">
         <p role="status">Завантажуємо ваш прогрес…</p>
@@ -88,9 +91,27 @@ export function Onboarding({ bundle, signIn }: { bundle: Bundle; signIn?: string
         підходили саме вам. Будь-яке можна пропустити й змінити пізніше.
       </p>
       <SignInProblem result={signIn} />
-      <p>
-        Уже вчитеся на іншому пристрої? <SignIn>Увійдіть</SignIn>, і питання не знадобляться.
-      </p>
+      {account && state !== 'expired' ? (
+        <section className="card" aria-label="Акаунт">
+          <p role="status">
+            {state === 'failed'
+              ? `Ви увійшли як ${account.email}, але зараз немає зв’язку із сервером.`
+              : `Ви увійшли як ${account.email}. В акаунті ще немає прогресу. Якщо він на іншому пристрої, увійдіть і там. Якщо ні, починайте тут.`}
+          </p>
+          <button
+            type="button"
+            className="btn wide"
+            disabled={state === 'syncing'}
+            onClick={() => void syncNow()}
+          >
+            Перевірити ще раз
+          </button>
+        </section>
+      ) : (
+        <p>
+          Уже вчитеся на іншому пристрої? <SignIn>Увійдіть</SignIn>, і питання не знадобляться.
+        </p>
+      )}
       <ProfileForm bundle={bundle} submitLabel="Почати" />
     </main>
   );

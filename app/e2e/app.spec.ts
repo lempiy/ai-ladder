@@ -192,6 +192,36 @@ test('progress moves between two devices, and signing out clears one of them', a
   await expect(phone.page.getByText('32 XP')).toBeVisible();
 });
 
+test('signing in on the empty device first explains what to do', async ({ browser }) => {
+  const account = { name: 'fakeidp_subject', value: crypto.randomUUID(), url: 'http://localhost' };
+  const device = async () => {
+    const context = await browser.newContext();
+    await context.addCookies([account]);
+    return context.newPage();
+  };
+  const laptop = await device();
+  await laptop.goto('/');
+  await laptop.getByRole('link', { name: 'Увійдіть' }).click();
+  await expect(laptop.getByText('В акаунті ще немає прогресу')).toBeVisible();
+  await expect(laptop.getByRole('link', { name: 'Увійдіть' })).toBeHidden();
+
+  // Checking again must not lose what is already typed.
+  const field = laptop.getByRole('textbox').first();
+  await field.fill('на практиці');
+  await laptop.getByRole('button', { name: 'Перевірити ще раз' }).click();
+  await expect(laptop.getByRole('button', { name: 'Перевірити ще раз' })).toBeEnabled();
+  await expect(field).toHaveValue('на практиці');
+
+  const phone = await device();
+  await start(phone);
+  await phone.goto('/#/profile');
+  await phone.getByRole('link', { name: 'Увійти через Google' }).click();
+  await expect(phone.getByText('Усе синхронізовано')).toBeVisible();
+
+  await laptop.getByRole('button', { name: 'Перевірити ще раз' }).click();
+  await expect(laptop.getByText('Усе синхронізовано')).toBeVisible();
+});
+
 test('explains why sign-in did not work', async ({ page }) => {
   await page.goto('/#/profile/denied');
   await expect(page.getByRole('alert')).toContainText('не має доступу');
