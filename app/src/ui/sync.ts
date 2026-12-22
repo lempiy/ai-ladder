@@ -23,13 +23,13 @@ function set(next: SyncStatus) {
 
 function schedule(ms: number) {
   clearTimeout(timer);
-  timer = setTimeout(() => void run(), ms);
+  timer = setTimeout(() => void syncNow(), ms);
 }
 
 /** One at a time across tabs: they share the database and its cursor. */
 const exclusively = <T>(work: () => Promise<T>) => navigator.locks.request('sync', work);
 
-async function run() {
+export async function syncNow() {
   clearTimeout(timer);
   set({ ...status, state: 'syncing' });
   try {
@@ -45,10 +45,10 @@ async function run() {
 
 /** Syncs at start, when the app comes back to the screen or online, and after every change. */
 export function startSync() {
-  void run();
-  window.addEventListener('online', () => void run());
+  void syncNow();
+  window.addEventListener('online', () => void syncNow());
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void run();
+    if (document.visibilityState === 'visible') void syncNow();
   });
   liveQuery(async () =>
     (await db.account.count()) ? db.events.where('synced').equals(0).count() : 0,
