@@ -35,17 +35,25 @@ const termCard = (term: Term): CardContent => ({
  */
 export function cardsFromEvents(events: AppEvent[], bundle: Bundle): ReviewCard[] {
   const state = new Map<string, Card>();
+  const created = new Map<string, CardContent>();
   for (const e of inOrder(events)) {
-    if (e.type === 'card_added') {
+    if (e.type === 'card_added' || e.type === 'card_created') {
       if (!state.has(e.payload.cardId))
         state.set(e.payload.cardId, createEmptyCard(new Date(e.clientTs)));
+      if (e.type === 'card_created') {
+        const { cardId, concept, front, back } = e.payload;
+        created.set(cardId, { id: cardId, source: 'claude', concept, front, back });
+      }
     } else if (e.type === 'card_reviewed') {
       state.set(e.payload.cardId, withDates(e.payload.state));
+    } else if (e.type === 'card_removed') {
+      created.delete(e.payload.cardId);
     }
   }
   const content: CardContent[] = [
     ...bundle.lessons.flatMap((l) => l.cards.map((c) => ({ ...c, source: 'lesson' as const }))),
     ...bundle.glossary.map(termCard),
+    ...created.values(),
   ];
   return content.flatMap((c) => {
     const fsrs = state.get(c.id);

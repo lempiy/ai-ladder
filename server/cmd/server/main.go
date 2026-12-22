@@ -64,7 +64,10 @@ func serve(ctx context.Context, db *store.Store) error {
 	if err != nil {
 		return fmt.Errorf("telemetry: %w", err)
 	}
-	handler, err := httpapi.New(auth.New(cfg, db), db, cfg.PublicURL)
+	handler, err := httpapi.New(auth.New(cfg, db), db, httpapi.Config{
+		PublicURL:    cfg.PublicURL,
+		OAuthClients: list(cmp.Or(os.Getenv("OAUTH_CLIENTS"), "https://claude.ai")),
+	})
 	if err != nil {
 		return err
 	}
@@ -106,8 +109,12 @@ func authConfig() (auth.Config, error) {
 		ClientID:      id,
 		ClientSecret:  secret,
 		PublicURL:     strings.TrimSuffix(public, "/"),
-		AllowedEmails: strings.FieldsFunc(emails, func(r rune) bool { return r == ',' || r == ' ' }),
+		AllowedEmails: list(emails),
 	}, errors.Join(err1, err2, err3, err4)
+}
+
+func list(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
 }
 
 func env(name string) (string, error) {

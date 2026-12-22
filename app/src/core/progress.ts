@@ -3,6 +3,9 @@ import { type AppEvent, inOrder } from './events';
 
 export const XP = { lesson: 10, correctAnswer: 4, quizMax: 20, review: 2 };
 
+/** How many misses make a concept weak. */
+const WEAK_FROM = 2;
+
 export const LEVELS = [
   { title: 'LLM-користувач', from: 0 },
   { title: 'LLM-практик', from: 500 },
@@ -26,7 +29,10 @@ export interface Progress {
   finishedToday: boolean;
 }
 
-/** The same events give the same progress on every device. */
+/**
+ * The same events give the same progress on every device. The server repeats these rules for Claude in
+ * server/internal/learning; testdata/progress.json keeps the two the same.
+ */
 export function computeProgress(events: AppEvent[], today: string): Progress {
   const read = new Set<string>();
   const done = new Set<string>();
@@ -64,6 +70,9 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
         perfectRun = e.payload.correct === e.payload.total ? perfectRun + 1 : 0;
         if (e.localDay === today) finishedToday = true;
         break;
+      case 'weak_concept_marked':
+        misses.set(e.payload.concept, Math.max(WEAK_FROM, misses.get(e.payload.concept) ?? 0));
+        break;
       case 'card_reviewed':
         reviews++;
         activeDays.add(e.localDay);
@@ -79,7 +88,7 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
     xp,
     level: levelFor(xp),
     streak: streak(activeDays, today),
-    weak: new Set([...misses].filter(([, n]) => n >= 2).map(([c]) => c)),
+    weak: new Set([...misses].filter(([, n]) => n >= WEAK_FROM).map(([c]) => c)),
     perfectRun,
     finishedToday,
   };

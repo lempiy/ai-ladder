@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -172,6 +173,12 @@ func (s *Store) EventsAfter(ctx context.Context, userID string, cursor int64, li
 		return nil, 0, fmt.Errorf("read events: %w", err)
 	}
 	return events, cursor, nil
+}
+
+// Events returns the user's whole log.
+func (s *Store) Events(ctx context.Context, userID string) ([]Event, error) {
+	events, _, err := s.EventsAfter(ctx, userID, 0, math.MaxInt32)
+	return events, err
 }
 
 // The database never sees the token itself, so a leaked backup cannot be used to sign in.

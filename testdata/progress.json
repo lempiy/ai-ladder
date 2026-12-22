@@ -1,0 +1,661 @@
+{
+  "today": "2026-12-23",
+  "now": "2026-12-23T12:00:00.000Z",
+  "cards": ["c1", "c2"],
+  "cases": [
+    {
+      "name": "empty log",
+      "events": [],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "a full session",
+      "events": [
+        {
+          "type": "lesson_completed",
+          "payload": {
+            "lessonId": "l1"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "b",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "c",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "d",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "e",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "card_added",
+          "payload": {
+            "cardId": "c1"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 30,
+        "level": 1,
+        "streak": 1,
+        "done": ["l1"],
+        "finishedToday": true,
+        "weak": [],
+        "due": ["c1"]
+      }
+    },
+    {
+      "name": "repeats earn nothing, and the extra question is over the limit",
+      "events": [
+        {
+          "type": "lesson_completed",
+          "payload": {
+            "lessonId": "l1"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z",
+          "repeat": 2
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "b",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "c",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "d",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "e",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "f",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 30,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "a corrected mistake earns no XP but clears the weak concept",
+      "events": [
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": false,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "b",
+            "answer": 0,
+            "correct": false,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:01:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:02:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "two misses make a concept weak, whatever the order of arrival",
+      "events": [
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": false,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:02:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "b",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "c",
+            "answer": 0,
+            "correct": false,
+            "concepts": ["kv-cache"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:01:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 4,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": ["kv-cache"],
+        "due": []
+      }
+    },
+    {
+      "name": "Claude marks a concept as weak",
+      "events": [
+        {
+          "type": "weak_concept_marked",
+          "payload": {
+            "concept": "ttft",
+            "reason": "r"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": ["ttft"],
+        "due": []
+      }
+    },
+    {
+      "name": "one correct answer clears the mark",
+      "events": [
+        {
+          "type": "weak_concept_marked",
+          "payload": {
+            "concept": "ttft",
+            "reason": "r"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T09:00:00.000Z"
+        },
+        {
+          "type": "quiz_answered",
+          "payload": {
+            "lessonId": "l1",
+            "questionId": "a",
+            "answer": 0,
+            "correct": true,
+            "concepts": ["ttft"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 4,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "one missed day a week is forgiven",
+      "events": [
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-20",
+          "clientTs": "2026-12-20T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-21",
+          "clientTs": "2026-12-21T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 3,
+        "done": ["l1"],
+        "finishedToday": true,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "two missed days in one week break the streak",
+      "events": [
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-20",
+          "clientTs": "2026-12-20T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 1,
+        "done": ["l1"],
+        "finishedToday": true,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "each week has its own freeze, and today may still be done",
+      "events": [
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-18",
+          "clientTs": "2026-12-18T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-20",
+          "clientTs": "2026-12-20T10:00:00.000Z"
+        },
+        {
+          "type": "quiz_completed",
+          "payload": {
+            "lessonId": "l1",
+            "correct": 5,
+            "total": 5
+          },
+          "localDay": "2026-12-21",
+          "clientTs": "2026-12-21T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 3,
+        "done": ["l1"],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "the second level starts exactly at 500 XP",
+      "events": [
+        {
+          "type": "card_reviewed",
+          "payload": {
+            "cardId": "c1",
+            "rating": 3,
+            "state": {
+              "due": "2027-02-01T10:00:00.000Z"
+            }
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z",
+          "repeat": 250
+        }
+      ],
+      "want": {
+        "xp": 500,
+        "level": 2,
+        "streak": 1,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "just below the second level",
+      "events": [
+        {
+          "type": "card_reviewed",
+          "payload": {
+            "cardId": "c1",
+            "rating": 3,
+            "state": {
+              "due": "2027-02-01T10:00:00.000Z"
+            }
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z",
+          "repeat": 249
+        }
+      ],
+      "want": {
+        "xp": 498,
+        "level": 1,
+        "streak": 1,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": []
+      }
+    },
+    {
+      "name": "cards from Claude are due at once, and a removed one is gone",
+      "events": [
+        {
+          "type": "card_created",
+          "payload": {
+            "cardId": "claude:1",
+            "concept": "ttft",
+            "front": "f",
+            "back": "b",
+            "note": ""
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "card_created",
+          "payload": {
+            "cardId": "claude:2",
+            "concept": "ttft",
+            "front": "f",
+            "back": "b",
+            "note": ""
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "card_removed",
+          "payload": {
+            "cardId": "claude:2"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T11:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 0,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": ["claude:1"]
+      }
+    },
+    {
+      "name": "the later review of a card wins",
+      "events": [
+        {
+          "type": "card_added",
+          "payload": {
+            "cardId": "c1"
+          },
+          "localDay": "2026-12-20",
+          "clientTs": "2026-12-20T10:00:00.000Z"
+        },
+        {
+          "type": "card_added",
+          "payload": {
+            "cardId": "c2"
+          },
+          "localDay": "2026-12-20",
+          "clientTs": "2026-12-20T10:00:00.000Z"
+        },
+        {
+          "type": "card_reviewed",
+          "payload": {
+            "cardId": "c1",
+            "rating": 3,
+            "state": {
+              "due": "2026-12-30T10:00:00.000Z"
+            }
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T09:00:00.000Z"
+        },
+        {
+          "type": "card_reviewed",
+          "payload": {
+            "cardId": "c1",
+            "rating": 3,
+            "state": {
+              "due": "2026-12-23T15:00:00.000Z"
+            }
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T08:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 4,
+        "level": 1,
+        "streak": 1,
+        "done": [],
+        "finishedToday": false,
+        "weak": [],
+        "due": ["c2"]
+      }
+    }
+  ]
+}

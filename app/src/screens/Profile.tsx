@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { latestProfile } from '../core/store';
 import { useApp } from '../ui/context';
 import { AccountSection } from '../ui/Account';
+import { ClaudeSection } from '../ui/ClaudeSection';
 import { InstallSection } from '../ui/InstallCard';
 import { ProfileForm } from './Onboarding';
 
@@ -15,6 +16,7 @@ export function Profile({ signIn }: { signIn?: string }) {
       <h1>Профіль</h1>
       <p>Слабкі концепти: {weak.length ? weak.join(', ') : 'поки немає'}.</p>
       <AccountSection signIn={signIn} />
+      <ClaudeSection />
       <h2>Про вас</h2>
       <ProfileForm
         // Answers can arrive from another device while the page is open.

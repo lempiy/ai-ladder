@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { onRequest } from '../functions/api/[[path]]';
+import { onRequest } from '../proxy';
 
 afterEach(() => vi.unstubAllGlobals());
 

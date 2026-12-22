@@ -32,13 +32,21 @@ type env struct {
 	tls *httptest.Server
 }
 
-func newEnv(t *testing.T) *env {
+// newEnv starts the server. The origins are the MCP clients it trusts.
+func newEnv(t *testing.T, clients ...string) *env {
 	t.Helper()
 	var idpHandler, apiHandler http.Handler
 	idpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { idpHandler.ServeHTTP(w, r) }))
 	t.Cleanup(idpServer.Close)
 	// TLS, because browsers and Go's cookie jar send Secure cookies only over it.
-	apiServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { apiHandler.ServeHTTP(w, r) }))
+	apiServer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The published app is on the same origin.
+		if r.URL.Path == "/content/bundle.json" {
+			_, _ = io.WriteString(w, bundle)
+			return
+		}
+		apiHandler.ServeHTTP(w, r)
+	}))
 	t.Cleanup(apiServer.Close)
 
 	idp, err := fakeidp.New(idpServer.URL, learner)
@@ -51,7 +59,9 @@ func newEnv(t *testing.T) *env {
 		Issuer: idp.Issuer, ClientID: "app", ClientSecret: "secret", PublicURL: apiServer.URL,
 		AllowedEmails: []string{"learner@example.com", "second@example.com"},
 	}, s)
-	if apiHandler, err = httpapi.New(a, s, apiServer.URL); err != nil {
+	if apiHandler, err = httpapi.New(a, s, httpapi.Config{
+		PublicURL: apiServer.URL, OAuthClients: clients, Transport: apiServer.Client().Transport,
+	}); err != nil {
 		t.Fatal(err)
 	}
 	return &env{t, apiServer.URL, idp, apiServer}
@@ -61,11 +71,12 @@ func newEnv(t *testing.T) *env {
 type device struct {
 	env  *env
 	http *http.Client
+	away bool // Nobody answers when a client asks for access.
 }
 
 func (e *env) device() *device {
 	jar, _ := cookiejar.New(nil)
-	return &device{e, &http.Client{Jar: jar, Transport: e.tls.Client().Transport}}
+	return &device{env: e, http: &http.Client{Jar: jar, Transport: e.tls.Client().Transport}}
 }
 
 func (d *device) do(method, path, body string, header ...string) (int, string) {
@@ -74,8 +85,8 @@ func (d *device) do(method, path, body string, header ...string) (int, string) {
 	if err != nil {
 		d.env.t.Fatal(err)
 	}
-	for i := 0; i < len(header); i += 2 {
-		req.Header.Set(header[i], header[i+1])
+	for i := 1; i < len(header); i += 2 {
+		req.Header.Set(header[i-1], header[i])
 	}
 	res, err := d.http.Do(req)
 	if err != nil {
@@ -116,6 +127,7 @@ func (d *device) want(status int, method, path, body string, header ...string) s
 type page struct {
 	Events []struct {
 		ID       string          `json:"id"`
+		Type     string          `json:"type"`
 		Payload  json.RawMessage `json:"payload"`
 		LocalDay string          `json:"localDay"`
 		ClientTS string          `json:"clientTs"`

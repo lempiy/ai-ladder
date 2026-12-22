@@ -2,8 +2,9 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
-/** In production a Pages Function does this: functions/api/[[path]].ts. */
-const proxy = { '/api': process.env.API_ORIGIN ?? 'http://localhost:8080' };
+/** In production Pages Functions do this: see functions/. */
+const server = process.env.API_ORIGIN ?? 'http://localhost:8080';
+const proxy = { '/api': server, '/mcp': server, '/.well-known': server };
 
 export default defineConfig({
   server: { proxy },

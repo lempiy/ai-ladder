@@ -71,6 +71,10 @@ export const reviewCard = (card: ReviewCard, rating: Grade, bundle: Bundle, now 
     now,
   );
 
+/** Only for cards from Claude: the others belong to the lessons. */
+export const removeCard = (card: ReviewCard, bundle: Bundle) =>
+  record({ type: 'card_removed', payload: { cardId: card.id } }, bundle.version);
+
 export const saveProfile = (answers: ProfileAnswers, bundle: Bundle) =>
   record({ type: 'profile_saved', payload: answers }, bundle.version);
 

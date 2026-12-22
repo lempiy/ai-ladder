@@ -31,6 +31,7 @@ export default defineConfig({
         GOOGLE_CLIENT_ID: 'e2e',
         GOOGLE_CLIENT_SECRET: 'e2e',
         ALLOWED_EMAILS: 'dev@example.com',
+        OAUTH_CLIENTS: `http://localhost:${IDP_PORT}`,
       },
     },
     {
