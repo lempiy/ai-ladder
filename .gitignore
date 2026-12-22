@@ -14,3 +14,5 @@ coverage/
 
 # Built from /content
 /app/public/content/
+/app/test-results/
+/app/playwright-report/

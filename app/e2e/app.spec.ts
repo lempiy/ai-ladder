@@ -1,0 +1,144 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Bundle, Question } from '@ai-ladder/tools/bundle';
+import { expect, type Page, test } from '@playwright/test';
+
+async function start(page: Page): Promise<Bundle> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Почати' }).click();
+  await expect(page.getByRole('heading', { name: 'Мапа навичок' })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY), 'Home opens at the top').toBe(0);
+  return page.evaluate(async () => (await fetch('/content/bundle.json')).json() as Promise<Bundle>);
+}
+
+async function answer(page: Page, q: Question, correctly: boolean) {
+  await expect(page.getByRole('heading', { name: q.prompt })).toBeVisible();
+  if (q.type === 'numeric') {
+    const value = correctly ? q.answer : q.answer + 1000;
+    await page.getByRole('textbox').fill(String(value).replace('.', ','));
+  } else {
+    const right = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const wrong =
+      q.type === 'order'
+        ? [...right].reverse()
+        : [q.options.findIndex((_, i) => !right.includes(i))];
+    for (const i of correctly ? right : wrong)
+      await page.getByRole('button', { name: q.options[i], exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect(
+    page.getByText(correctly ? 'Правильно' : 'Неправильно', { exact: false }).first(),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Далі' }).click();
+}
+
+function mainQuestions(bundle: Bundle, lesson = 0) {
+  const questions = bundle.lessons[lesson]?.questions.filter((q) => !q.reserve) ?? [];
+  expect(questions).toHaveLength(5);
+  return questions;
+}
+
+test('a full session works offline and survives a restart', async ({ page, context }) => {
+  const bundle = await start(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await context.setOffline(true);
+  await page.reload();
+
+  await page.getByRole('link', { name: 'Почати' }).click();
+  await expect(page.getByRole('heading', { name: 'Суть' })).toBeVisible();
+  await page.getByRole('button', { name: 'Простими словами' }).click();
+  await expect(page.getByRole('heading', { name: 'Де аналогія не працює' })).toBeVisible();
+  await page.getByRole('button', { name: 'До тесту' }).click();
+
+  for (const q of mainQuestions(bundle)) await answer(page, q, true);
+  await expect(page.getByRole('heading', { name: '5 з 5' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'До повторення' }).click();
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: 'Показати відповідь' }).click();
+    await page.getByRole('button', { name: 'Добре' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Готово' })).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByText('1 день')).toBeVisible();
+  await expect(page.getByText('34 XP із 500')).toBeVisible();
+  await expect(page.getByText('Сесію на сьогодні пройдено')).toBeVisible();
+  await expect(page.getByText('На сьогодні карток немає.')).toBeVisible();
+});
+
+test('repeated mistakes bring an extra question, and the test still ends', async ({ page }) => {
+  const bundle = await start(page);
+  await page.getByRole('link', { name: 'Почати' }).click();
+  await page.getByRole('button', { name: 'До тесту' }).click();
+  for (const q of mainQuestions(bundle)) await answer(page, q, false);
+
+  await expect(page.getByText('додаткове питання')).toBeVisible();
+  const prompt = await page.getByRole('heading', { level: 1 }).textContent();
+  const extra = bundle.lessons[0]?.questions.find((q) => q.prompt === prompt);
+  if (!extra) throw new Error('unknown extra question');
+  expect(extra.reserve).toBe(true);
+  await answer(page, extra, true);
+  await expect(page.getByRole('heading', { name: '1 з 6' })).toBeVisible();
+
+  await page.goto('/#/profile');
+  await expect(page.getByText(/Слабкі концепти: .*токен/)).toBeVisible();
+});
+
+test('switching versions returns to the same place', async ({ page }) => {
+  await start(page);
+  await page.getByRole('link', { name: 'Почати' }).click();
+  await page.getByRole('heading', { name: 'Аналогія' }).scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(100);
+  await page.getByRole('button', { name: 'Простими словами' }).click();
+  await page.getByRole('button', { name: 'Урок', exact: true }).click();
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
+});
+
+test('a term opens from the lesson and goes to the cards', async ({ page }) => {
+  await start(page);
+  await page.getByRole('link', { name: 'Почати' }).click();
+  await page.locator('[data-term=token]').first().click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toContainText('Шматок тексту зі словника');
+  await sheet.getByRole('button', { name: 'У картки' }).click();
+  await expect(sheet.getByRole('button', { name: 'Уже в картках' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+});
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  for (const width of [360, 1280]) {
+    test(`layout and accessibility: ${colorScheme}, ${width}px`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.setViewportSize({ width, height: 800 });
+      const bundle = await start(page);
+      const ids = bundle.lessons.map((l) => l.id);
+      const routes = [
+        '',
+        'glossary',
+        'profile',
+        'review',
+        ...ids.flatMap((id) => [`lesson/${id}`, `quiz/${id}`]),
+      ];
+      for (const route of routes) {
+        await page.goto(`/#/${route}`);
+        await expect(
+          page.getByRole('heading', { level: 1 }).or(page.locator('main h1')).first(),
+        ).toBeVisible();
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, `${route} scrolls sideways`).toBeLessThanOrEqual(0);
+        const small = await page
+          .locator('button:not(.term), a.btn, a.lesson-row, .tabs a, summary')
+          .evaluateAll((els) =>
+            els.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent),
+          );
+        expect(small, `${route} has small touch targets`).toEqual([]);
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(violations.map((v) => `${route}: ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+      }
+    });
+  }
+}
