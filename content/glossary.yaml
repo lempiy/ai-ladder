@@ -1,0 +1,113 @@
+- id: token
+  term: 'токен'
+  en: 'token'
+  aliases:
+    ['токена', 'токену', 'токеном', 'токені', 'токени', 'токенів', 'токенам', 'токенами', 'токенах']
+  short: 'Шматок тексту зі словника моделі: слово, частина слова або символ. Одиниця, у якій міряють контекст, ціну і швидкість.'
+  first_lesson: p1-l01-tokens
+  source: 'https://github.com/openai/tiktoken'
+- id: tokenizer
+  term: 'токенізатор'
+  en: 'tokenizer'
+  aliases: ['токенізатора', 'токенізатору', 'токенізатором', 'токенізатори', 'токенізаторів']
+  short: 'Програма, що перетворює текст на номери токенів і назад. У кожної моделі свій словник, тож і кількість токенів різна.'
+  first_lesson: p1-l01-tokens
+  source: 'https://github.com/openai/tiktoken'
+- id: bpe
+  term: 'BPE'
+  en: 'byte pair encoding'
+  aliases: []
+  short: 'Алгоритм побудови словника: багато разів зливає найчастішу сусідню пару шматків в один новий.'
+  first_lesson: p1-l01-tokens
+  source: 'https://aclanthology.org/P16-1162/'
+- id: context-window
+  term: 'контекст'
+  en: 'context window'
+  aliases: ['контексту', 'контекстом', 'контексті', 'вікно контексту']
+  short: 'Усе, що модель враховує під час відповіді: промпт, історія розмови й уже згенерований текст. Обмежений кількістю токенів.'
+  first_lesson: p1-l01-tokens
+  source: 'https://github.com/meta-llama/llama3/blob/main/MODEL_CARD.md'
+- id: embedding
+  term: 'ембединг'
+  en: 'embedding'
+  aliases: ['ембединга', 'ембедингу', 'ембедингом', 'ембединги', 'ембедингів', 'ембедингами']
+  short: 'Вектор чисел, яким модель подає токен. Береться з таблиці за номером токена і сам по собі не залежить від контексту.'
+  first_lesson: p1-l02-attention
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: attention
+  term: 'attention'
+  en: 'attention'
+  aliases: ['механізм уваги']
+  short: 'Спосіб, у який токен збирає інформацію з інших: порівнює свій Q з їхніми K і змішує V за отриманими вагами.'
+  first_lesson: p1-l02-attention
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: qkv
+  term: 'Q, K, V'
+  en: 'query, key, value'
+  aliases: ['Q', 'K', 'V', 'K і V', 'Q, K і V']
+  short: 'Три вектори, які обчислюються для кожного токена: що він шукає, за чим його знайти і що він передає.'
+  first_lesson: p1-l02-attention
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: softmax
+  term: 'softmax'
+  en: 'softmax'
+  aliases: []
+  short: 'Функція, що перетворює набір будь-яких чисел на додатні ваги із сумою 1. Більше число отримує більшу вагу.'
+  first_lesson: p1-l02-attention
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: causal-mask
+  term: 'причинна маска'
+  en: 'causal mask'
+  aliases: ['причинної маски', 'причинною маскою', 'причинну маску', 'причинній масці']
+  short: 'Правило, за яким токен бачить лише себе й попередні токени. Завдяки йому вже пораховане можна кешувати.'
+  first_lesson: p1-l02-attention
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: kv-cache
+  term: 'KV-кеш'
+  en: 'KV cache, key-value cache'
+  aliases: ['KV-кешу', 'KV-кешем', 'KV-кеші', 'KV cache']
+  short: "Збережені K і V уже оброблених токенів, щоб не рахувати їх на кожному кроці. Росте з кожним токеном і займає пам'ять GPU."
+  first_lesson: p1-l08-kv-cache
+  source: 'https://arxiv.org/abs/2309.06180'
+- id: transformer
+  term: 'трансформер'
+  en: 'transformer'
+  aliases: ['трансформера', 'трансформеру', 'трансформером', 'трансформери', 'трансформерів']
+  short: 'Архітектура більшості сучасних LLM: стос шарів однакової будови, кожен з attention і MLP.'
+  first_lesson: p1-l03-transformer
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: attention-head
+  term: 'голова attention'
+  en: 'attention head'
+  aliases: ['голови', 'голів', 'головою', 'голова', 'голові']
+  short: "Один із паралельних attention у шарі. Кожна голова має власні Q, K, V і шукає власні зв'язки."
+  first_lesson: p1-l03-transformer
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: gqa
+  term: 'GQA'
+  en: 'grouped-query attention'
+  aliases: []
+  short: 'Прийом, за якого кілька голів ділять один набір K і V. Зменшує KV-кеш.'
+  first_lesson: p1-l03-transformer
+  source: 'https://arxiv.org/abs/2305.13245'
+- id: mlp
+  term: 'MLP'
+  en: 'multilayer perceptron, feed-forward network'
+  aliases: []
+  short: 'Частина шару, що обробляє кожен токен окремо. У Llama 3 8B містить близько 70% параметрів.'
+  first_lesson: p1-l03-transformer
+  source: 'https://arxiv.org/abs/1706.03762'
+- id: parameter
+  term: 'параметр'
+  en: 'parameter, weight'
+  aliases: ['параметра', 'параметри', 'параметрів', 'параметрами', 'параметрах', 'ваги моделі']
+  short: 'Число, яке модель вивчила під час навчання. «8B» — 8 мільярдів таких чисел. Усі разом називають вагами.'
+  first_lesson: p1-l03-transformer
+  source: 'https://github.com/meta-llama/llama3/blob/main/MODEL_CARD.md'
+- id: quantization
+  term: 'квантизація'
+  en: 'quantization'
+  aliases: ['квантизації', 'квантизацію', 'квантизацією']
+  short: "Збереження чисел з меншою точністю, наприклад INT8 замість FP16. Менше пам'яті, але можлива втрата якості."
+  first_lesson: p1-l03-transformer
+  source: 'https://arxiv.org/abs/2210.17323'

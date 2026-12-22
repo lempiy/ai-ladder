@@ -1,0 +1,73 @@
+# Stage overview. Modules are filled in when a stage is written; the full plan is docs/COURSE_OUTLINE.md.
+phases:
+  - id: 1
+    title: 'Фундамент LLM'
+    weeks: '1–3'
+    goal: "Розуміти, що відбувається всередині моделі під час запиту, і звідки беруться вимоги до пам'яті, GPU й затримок"
+    modules:
+      - id: how-models-write
+        title: 'Як модель генерує текст'
+        lessons:
+          - { id: p1-l01-tokens, title: 'Токени: чому українська «дорожча» за англійську' }
+          - { id: p1-l02-attention, title: 'Attention: як токен дізнається про контекст' }
+          - { id: p1-l03-transformer, title: 'Що таке «8B» і скільки це гігабайт' }
+          - { id: p1-l04-sampling, title: 'Генерація: temperature, top-p і чому відповіді різні' }
+      - id: inference-basics
+        title: 'Inference під капотом'
+        lessons:
+          - { id: p1-l05-gpu-memory, title: "Пам'ять GPU: обсяг і пропускна здатність" }
+          - { id: p1-l06-prefill-decode, title: 'Prefill і decode: дві фази одного запиту' }
+          - { id: p1-l07-metrics, title: 'Метрики inference: TTFT, TPOT, throughput, goodput' }
+          - { id: p1-l08-kv-cache, title: "KV-кеш: куди зникає пам'ять GPU" }
+          - { id: p1-l09-batching, title: 'Батчинг: static проти continuous' }
+      - id: providers
+        title: 'Робота з провайдерами'
+        lessons:
+          - {
+              id: p1-l10-provider-api,
+              title: 'API провайдерів: стрімінг, ліміти, reasoning-токени',
+            }
+          - { id: p1-l11-cost, title: 'Ціна запиту і prompt caching' }
+          - { id: p1-l12-benchmarking, title: 'Як чесно міряти LLM-API' }
+  - {
+      id: 2,
+      title: 'LLM-застосунки очима платформи',
+      weeks: '4–6',
+      goal: 'Знати, як команди використовують LLM',
+      modules: [],
+    }
+  - {
+      id: 3,
+      title: 'LLM-gateway і multi-tenancy',
+      weeks: '7–10',
+      goal: 'Побудувати одну точку доступу до всіх моделей',
+      modules: [],
+    }
+  - {
+      id: 4,
+      title: 'Model serving',
+      weeks: '11–15',
+      goal: 'Розгорнути модель і порахувати, скільки GPU потрібно',
+      modules: [],
+    }
+  - {
+      id: 5,
+      title: 'GPU в Kubernetes',
+      weeks: '16–19',
+      goal: 'Експлуатувати моделі так само впевнено, як звичайні сервіси',
+      modules: [],
+    }
+  - {
+      id: 6,
+      title: 'Evals, observability і безпека',
+      weeks: '20–24',
+      goal: 'Дати командам інструменти перевіряти якість і не допускати витоків',
+      modules: [],
+    }
+  - {
+      id: 7,
+      title: 'Вихід на ринок',
+      weeks: '25–26',
+      goal: 'Перетворити знання на офер',
+      modules: [],
+    }

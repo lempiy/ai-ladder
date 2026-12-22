@@ -11,3 +11,6 @@ coverage/
 # Personal data: never commit
 /content/learner-profile.yaml
 /BRIEF.md
+
+# Built from /content
+/app/public/content/

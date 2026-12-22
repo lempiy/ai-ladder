@@ -1,25 +1,134 @@
-import { expect, test } from 'vitest';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import type { Bundle } from './bundle';
 import { runCli } from './cli';
+
+const REAL = resolve(import.meta.dirname, '../../content');
+const LESSON = 'lessons/1/p1-l01-tokens.md';
+const QUIZ = 'quizzes/p1-l01-tokens.yaml';
+let dir: string;
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'content-'));
+  await cp(REAL, dir, { recursive: true });
+});
+afterEach(() => rm(dir, { recursive: true }));
 
 async function run(...argv: string[]) {
   const lines: string[] = [];
   const code = await runCli(argv, (line) => lines.push(line));
   return { code, output: lines.join('\n') };
 }
+async function edit(file: string, from: string | RegExp, to: string) {
+  const before = await readFile(join(dir, file), 'utf8');
+  const after = before.replace(from, to);
+  expect(after, 'the edit must change the file').not.toBe(before);
+  await writeFile(join(dir, file), after);
+}
 
-test('--help lists commands and succeeds', async () => {
-  const { code, output } = await run('--help');
-  expect(code).toBe(0);
-  expect(output).toContain('validate');
-});
-
-test('an unknown command fails', async () => {
-  expect((await run('nope')).code).toBe(2);
+test('--help succeeds; unknown and unfinished commands fail', async () => {
+  expect((await run('--help')).code).toBe(0);
   expect((await run('toString')).code).toBe(2);
+  expect(await run('voice')).toMatchObject({ code: 1, output: expect.stringContaining('M4') });
 });
 
-test('a planned command fails instead of pretending to work', async () => {
-  const { code, output } = await run('voice');
-  expect(code).toBe(1);
-  expect(output).toContain('M4');
+test('the real content is valid', async () => {
+  const { code, output } = await run('validate', '--content', dir);
+  expect(output).toContain('OK:');
+  expect(code).toBe(0);
+});
+
+describe('validate rejects', () => {
+  const cases: [string, string, string | RegExp, string, string][] = [
+    [
+      'a lesson without sources',
+      LESSON,
+      /sources:\n[\s\S]*?(?=analogy_hint)/,
+      'sources: []\n',
+      'sources',
+    ],
+    [
+      'a missing plain-words section',
+      LESSON,
+      '## Простими словами',
+      '## Просто',
+      'sections must be',
+    ],
+    [
+      'a plain version without its limits block',
+      LESSON,
+      '### Де аналогія не працює',
+      '',
+      'must end with the blocks',
+    ],
+    [
+      'a lesson that is too short',
+      LESSON,
+      /## Суть\n[\s\S]*?\n## Аналогія/,
+      '## Суть\n\nКоротко.\n\n## Аналогія',
+      'words, need 250–450',
+    ],
+    [
+      'a concept missing from the glossary',
+      LESSON,
+      'concepts: [token,',
+      'concepts: [nope, token,',
+      '"nope" is not in the glossary',
+    ],
+    [
+      'a prerequisite that comes later',
+      LESSON,
+      'prerequisites: []',
+      'prerequisites: [p1-l03-transformer]',
+      'comes later',
+    ],
+    [
+      'an unknown interactive',
+      LESSON,
+      'minutes: 5',
+      'minutes: 5\ninteractive: nope',
+      'unknown interactive',
+    ],
+    ['a typo in a field name', LESSON, 'minutes:', 'minuts:', 'minuts'],
+    ['an answer outside the options', QUIZ, 'answer: 0', 'answer: 9', 'missing option'],
+    [
+      'a quiz with four main questions',
+      QUIZ,
+      '- id: q1\n',
+      '- id: q1\n  reserve: true\n',
+      'exactly 5 main questions',
+    ],
+    ['a term defined twice', 'glossary.yaml', '- id: tokenizer', '- id: token', 'defined twice'],
+  ];
+  test.each(cases)('%s', async (_name, file, from, to, message) => {
+    await edit(file, from, to);
+    const { code, output } = await run('validate', '--content', dir);
+    expect(output).toContain(message);
+    expect(code).toBe(1);
+  });
+});
+
+test('a planned interactive is only a warning', async () => {
+  await edit(LESSON, 'minutes: 5', 'minutes: 5\ninteractive: kv-cache-fill');
+  const { code, output } = await run('validate', '--content', dir);
+  expect(output).toContain('warning');
+  expect(code).toBe(0);
+});
+
+test('build leaves drafts out unless asked, and versions follow content', async () => {
+  const out = join(dir, 'out/bundle.json');
+  const build = async (...flags: string[]) => {
+    expect((await run('build', '--content', dir, '--out', out, ...flags)).code).toBe(0);
+    return JSON.parse(await readFile(out, 'utf8')) as Bundle;
+  };
+  await edit(LESSON, 'status: draft', 'status: ready');
+  expect((await build()).lessons.map((l) => l.id)).toEqual(['p1-l01-tokens']);
+
+  const first = await build('--drafts');
+  expect(first.lessons.length).toBeGreaterThan(1);
+  expect((await build('--drafts')).version).toBe(first.version);
+  await edit(QUIZ, 'answer: 0', 'answer: 1');
+  expect((await build('--drafts')).version).not.toBe(first.version);
 });

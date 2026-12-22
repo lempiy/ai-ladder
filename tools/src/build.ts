@@ -1,0 +1,25 @@
+import { createHash } from 'node:crypto';
+import type { Bundle } from './bundle';
+import type { Content } from './content';
+import { mainMarkdown, plainMarkdown } from './lesson';
+import { renderMarkdown, termMatcher } from './markdown';
+
+export function buildBundle(content: Content, { drafts = false } = {}): Bundle {
+  const { roadmap, glossary } = content;
+  const match = termMatcher(glossary);
+  const order = roadmap.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons.map((l) => l.id)));
+  const lessons = content.lessons
+    .filter((l) => drafts || l.meta.status === 'ready')
+    .sort((a, b) => order.indexOf(a.meta.id) - order.indexOf(b.meta.id))
+    .map((l) => ({
+      ...l.meta,
+      html: {
+        main: renderMarkdown(mainMarkdown(l.source), match).html,
+        plain: renderMarkdown(plainMarkdown(l.source), match, { plain: true }).html,
+      },
+      questions: l.questions,
+    }));
+  const body = { roadmap, glossary, lessons };
+  const version = createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 12);
+  return { version, ...body };
+}

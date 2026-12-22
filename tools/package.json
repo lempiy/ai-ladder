@@ -2,13 +2,28 @@
   "name": "@ai-ladder/tools",
   "private": true,
   "type": "module",
+  "exports": {
+    "./bundle": "./src/bundle.ts"
+  },
   "scripts": {
     "cli": "tsx src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   }
 }
