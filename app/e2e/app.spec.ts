@@ -107,6 +107,35 @@ test('a term opens from the lesson and goes to the cards', async ({ page }) => {
   await expect(sheet).toBeHidden();
 });
 
+test('offers to install the app, and remembers a refusal', async ({ page }) => {
+  // Chrome fires the real event only in a normal profile, so the test sends its own.
+  const offer = () =>
+    page.evaluate(() => {
+      const event = Object.assign(new Event('beforeinstallprompt'), {
+        prompt: () => {
+          document.title = 'prompted';
+          return Promise.resolve();
+        },
+      });
+      window.dispatchEvent(event);
+    });
+  await start(page);
+  await offer();
+  await page.getByRole('button', { name: 'Встановити' }).click();
+  await expect(page).toHaveTitle('prompted');
+  await expect(page.getByRole('heading', { name: 'Встановіть застосунок' })).toBeHidden();
+
+  await offer();
+  await page.getByRole('button', { name: 'Не зараз' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Мапа навичок' })).toBeVisible();
+  await offer();
+  await expect(page.getByRole('heading', { name: 'Встановіть застосунок' })).toBeHidden();
+
+  await page.goto('/#/profile');
+  await expect(page.getByRole('button', { name: 'Встановити застосунок' })).toBeVisible();
+});
+
 test('interactives respond in the lessons that use them', async ({ page }) => {
   await start(page);
   await page.goto('/#/lesson/p1-l08-kv-cache');

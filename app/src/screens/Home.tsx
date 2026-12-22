@@ -1,6 +1,7 @@
 import { dueCards, SESSION_CARDS } from '../core/cards';
 import { lessonState, nextLesson, plural } from '../core/session';
 import { useApp } from '../ui/context';
+import { InstallCard } from '../ui/InstallCard';
 
 const STATE_LABEL = {
   done: 'пройдено',
@@ -77,6 +78,8 @@ export function Home() {
           <p className="muted">На сьогодні карток немає.</p>
         )}
       </section>
+
+      <InstallCard />
 
       <section className="map" aria-labelledby="map-title">
         <h2 id="map-title">Мапа навичок</h2>

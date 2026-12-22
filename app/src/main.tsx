@@ -4,7 +4,10 @@ import type { Bundle } from '@ai-ladder/tools/bundle';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { listenForInstall } from './ui/install';
 import { UpdateBanner } from './ui/UpdateBanner';
+
+listenForInstall();
 
 const element = document.getElementById('root');
 if (!element) throw new Error('#root is missing from index.html');
