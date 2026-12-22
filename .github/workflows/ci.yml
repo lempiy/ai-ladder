@@ -24,6 +24,18 @@ jobs:
       - run: npm ci
       - run: make check-web check-app check-tools
 
+  e2e:
+    runs-on: ubuntu-latest # has Chrome preinstalled
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: make check-e2e
+
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 10

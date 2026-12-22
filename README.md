@@ -18,6 +18,8 @@ Needs Node.js 26, Go 1.27 and golangci-lint 2.
 ```sh
 make setup
 make -j4 check   # everything CI runs
-make dev         # app
+make check-e2e   # browser tests, needs Chrome
+make dev         # app, drafts included
+make preview     # production build with drafts and offline mode
 make server      # API on :8080
 ```

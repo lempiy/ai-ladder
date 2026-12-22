@@ -1,0 +1,134 @@
+import { z } from 'zod';
+
+const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use kebab-case');
+const httpsUrl = z.url({ protocol: /^https$/ });
+
+export const INTERACTIVES = {
+  'gpu-memory-calculator': 'planned',
+  'kv-cache-fill': 'planned',
+  'batching-simulator': 'planned',
+} as const satisfies Record<string, 'ready' | 'planned'>;
+
+export const lessonMetaSchema = z.strictObject({
+  id,
+  phase: z.int().min(1),
+  module: id,
+  title: z.string().min(1),
+  status: z.enum(['draft', 'ready']),
+  minutes: z.int().min(1).max(10),
+  prerequisites: z.array(id),
+  concepts: z.array(id).min(1),
+  interactive: id.optional(),
+  explainer: id.optional(),
+  video: z
+    .strictObject({
+      youtube_id: z.string().min(1),
+      start: z.int().min(0),
+      end: z.int().positive(),
+      focus: z.string().min(1),
+    })
+    .refine((v) => v.end > v.start, 'video must end after it starts')
+    .optional(),
+  sources: z.array(z.strictObject({ title: z.string().min(1), url: httpsUrl })).min(1),
+  analogy_hint: z.string().optional(),
+  /** Review cards the learner gets after finishing the lesson. */
+  cards: z
+    .array(z.strictObject({ id, concept: id, front: z.string().min(1), back: z.string().min(1) }))
+    .min(1),
+});
+
+const questionBase = {
+  id,
+  difficulty: z.int().min(1).max(3),
+  concepts: z.array(id).min(1),
+  prompt: z.string().min(1),
+  explanation: z.string().min(1),
+  /** Kept out of the default test; used for adaptive difficulty and weak concepts. */
+  reserve: z.boolean().default(false),
+};
+const options = z.array(z.string().min(1)).min(3).max(6);
+const index = z.int().min(0);
+
+export const questionSchema = z
+  .discriminatedUnion('type', [
+    z.strictObject({ ...questionBase, type: z.literal('single'), options, answer: index }),
+    z.strictObject({ ...questionBase, type: z.literal('scenario'), options, answer: index }),
+    z.strictObject({
+      ...questionBase,
+      type: z.literal('multi'),
+      options,
+      answer: z.array(index).min(1),
+    }),
+    /** `answer` lists option indexes in the correct order. */
+    z.strictObject({
+      ...questionBase,
+      type: z.literal('order'),
+      options,
+      answer: z.array(index).min(3),
+    }),
+    z.strictObject({
+      ...questionBase,
+      type: z.literal('numeric'),
+      answer: z.number(),
+      tolerance: z.number().min(0),
+      unit: z.string().optional(),
+    }),
+  ])
+  .superRefine((q, ctx) => {
+    if (q.type === 'numeric') return;
+    const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
+    const fail = (message: string) => ctx.addIssue({ code: 'custom', path: ['answer'], message });
+    if (answers.some((a) => a >= q.options.length)) fail('answer points to a missing option');
+    if (new Set(answers).size !== answers.length) fail('answer repeats an option');
+    if (new Set(q.options).size !== q.options.length) fail('options repeat');
+    if (q.type === 'order' && answers.length !== q.options.length)
+      fail('order must use every option');
+  });
+
+export const quizSchema = z.array(questionSchema);
+
+export const glossarySchema = z.array(
+  z.strictObject({
+    id,
+    term: z.string().min(1),
+    en: z.string().min(1),
+    aliases: z.array(z.string().min(1)),
+    short: z.string().min(1),
+    first_lesson: id,
+    source: httpsUrl,
+  }),
+);
+
+export const roadmapSchema = z.strictObject({
+  phases: z.array(
+    z.strictObject({
+      id: z.int().min(1),
+      title: z.string().min(1),
+      weeks: z.string().min(1),
+      goal: z.string().min(1),
+      /** Empty until the phase is written; the full plan is in docs/COURSE_OUTLINE.md. */
+      modules: z.array(
+        z.strictObject({
+          id,
+          title: z.string().min(1),
+          lessons: z.array(z.strictObject({ id, title: z.string().min(1) })).min(1),
+        }),
+      ),
+    }),
+  ),
+});
+
+export const labSchema = z.strictObject({
+  id,
+  title: z.string().min(1),
+  xp: z.int().min(100).max(200),
+  task: z.string().min(1),
+  evidence: z.array(z.string().min(1)).min(1),
+  rubric: z.array(z.strictObject({ id, criterion: z.string().min(1) })).min(1),
+});
+
+export type LessonMeta = z.infer<typeof lessonMetaSchema>;
+export type Question = z.infer<typeof questionSchema>;
+export type Term = z.infer<typeof glossarySchema>[number];
+export type Roadmap = z.infer<typeof roadmapSchema>;
+export type Lab = z.infer<typeof labSchema>;

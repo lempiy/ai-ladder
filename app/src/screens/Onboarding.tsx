@@ -1,0 +1,82 @@
+import type { Bundle } from '@ai-ladder/tools/bundle';
+import { useState } from 'react';
+import type { ProfileAnswers } from '../core/events';
+import { saveProfile } from '../core/store';
+
+const QUESTIONS: { key: keyof ProfileAnswers; label: string; hint: string }[] = [
+  {
+    key: 'best_learning',
+    label: 'Як ви найкраще вчилися раніше?',
+    hint: 'Згадайте тему, яку засвоїли по-справжньому: що саме спрацювало?',
+  },
+  { key: 'repels', label: 'Що відштовхує вас від навчання?', hint: 'Через що ви кидали курси?' },
+  {
+    key: 'feedback',
+    label: 'Який зворотний зв’язок для вас комфортний?',
+    hint: 'Прямий, м’який, з цифрами?',
+  },
+  {
+    key: 'work_style',
+    label: 'Як би ви самі описали свій стиль роботи?',
+    hint: 'Своїми словами, правильної відповіді немає.',
+  },
+  {
+    key: 'best_time',
+    label: 'Коли голова працює найкраще?',
+    hint: 'Наприклад: вранці, до 9:00. Тоді й приходитиме нагадування.',
+  },
+];
+
+export function ProfileForm({
+  bundle,
+  initial,
+  submitLabel,
+  onSaved,
+}: {
+  bundle: Bundle;
+  initial?: ProfileAnswers;
+  submitLabel: string;
+  onSaved?: () => void;
+}) {
+  const [answers, setAnswers] = useState<ProfileAnswers>(
+    initial ?? { best_learning: '', repels: '', feedback: '', work_style: '', best_time: '' },
+  );
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        // Progress lives only on this device for now: ask the browser not to evict it.
+        void navigator.storage?.persist?.();
+        void saveProfile(answers, bundle).then(onSaved);
+      }}
+    >
+      {QUESTIONS.map((q) => (
+        <label key={q.key} className="field">
+          <span>{q.label}</span>
+          <span className="muted small">{q.hint}</span>
+          <textarea
+            rows={2}
+            value={answers[q.key]}
+            onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })}
+          />
+        </label>
+      ))}
+      <button type="submit" className="btn primary wide">
+        {submitLabel}
+      </button>
+    </form>
+  );
+}
+
+export function Onboarding({ bundle }: { bundle: Bundle }) {
+  return (
+    <main>
+      <h1>Вітаю!</h1>
+      <p>
+        15 хвилин на день: урок, тест і повторення. Спершу п’ять коротких питань, щоб пояснення
+        підходили саме вам. Будь-яке можна пропустити й змінити пізніше.
+      </p>
+      <ProfileForm bundle={bundle} submitLabel="Почати" />
+    </main>
+  );
+}
