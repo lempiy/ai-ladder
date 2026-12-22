@@ -73,6 +73,14 @@ func (i *IDP) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		i.authorize(w, r)
 	case "/token":
 		i.token(w, r)
+	case "/claude":
+		// A client of the MCP server, for its consent page.
+		reply(w, map[string]any{
+			"client_id": i.Issuer + "/claude", "client_name": "Claude",
+			"redirect_uris": []string{i.Issuer + "/claude/callback"},
+		})
+	case "/claude/callback":
+		reply(w, map[string]any{"connected": r.URL.Query().Has("code")})
 	default:
 		http.NotFound(w, r)
 	}

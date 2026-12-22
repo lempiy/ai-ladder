@@ -1,4 +1,7 @@
+import type { Bundle } from '@ai-ladder/tools/bundle';
 import { describe, expect, test } from 'vitest';
+import shared from '../../../testdata/progress.json';
+import { cardsFromEvents, dueCards } from './cards';
 import type { AppEvent, EventBody } from './events';
 import { computeProgress, levelFor, streak } from './progress';
 
@@ -85,4 +88,27 @@ test('levels change exactly at the threshold', () => {
   expect(levelFor(499).number).toBe(1);
   expect(levelFor(500)).toMatchObject({ number: 2, title: 'LLM-практик', next: 1500 });
   expect(levelFor(99999)).toMatchObject({ number: 6, next: undefined });
+});
+
+describe('the same rules as on the server', () => {
+  const bundle = {
+    lessons: [{ cards: shared.cards.map((id) => ({ id, concept: 'kv', front: 'f', back: 'b' })) }],
+    glossary: [],
+  } as unknown as Bundle;
+
+  test.each(shared.cases)('$name', ({ events, want }) => {
+    const log = events.flatMap((e) =>
+      Array.from({ length: 'repeat' in e ? (e.repeat ?? 1) : 1 }, () => e as unknown as AppEvent),
+    );
+    const p = computeProgress(log, shared.today);
+    expect({
+      xp: p.xp,
+      level: p.level.number,
+      streak: p.streak,
+      done: [...p.done],
+      finishedToday: p.finishedToday,
+      weak: [...p.weak].sort(),
+      due: dueCards(cardsFromEvents(log, bundle), new Date(shared.now)).map((c) => c.id),
+    }).toEqual(want);
+  });
 });

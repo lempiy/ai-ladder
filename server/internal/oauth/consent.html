@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доступ до AI Ladder</title>
+<style>
+  :root { color-scheme: dark light; --bg: #0f1416; --card: #151c1f; --line: #2c373b; --text: #e8eef0; --muted: #9aa6aa; --accent: #4fb3b9; --on-accent: #0b1a1c; --warn-bg: #3a201a; --warn: #ff9a80; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f5f8f8; --card: #fff; --line: #c9d3d6; --text: #132023; --muted: #4f5d61; --accent: #0f6f76; --on-accent: #fff; --warn-bg: #fde9e3; --warn: #8f2d13; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); font: 16px/1.5 Inter, system-ui, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 16px 0 4px; }
+  p { margin: 0 0 12px; }
+  form { margin-bottom: 16px; }
+  ul { margin: 0; padding-left: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px 16px; margin: 16px 0; }
+  .muted { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 12px 16px; }
+  button { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+{{- if .Action}}
+  <h1>Дати {{.Host}} доступ до вашого навчання?</h1>
+  <p>Застосунок називає себе «{{.Client}}». Ви увійшли як {{.Email}}.</p>
+  <div class="card">
+    <h2>Зможе</h2>
+    <ul>
+      <li>бачити уроки, прогрес, відповіді на тести й профіль;</li>
+      <li>додавати картки, позначати слабкі концепти, зберігати ваші питання.</li>
+    </ul>
+    <h2>Не зможе</h2>
+    <ul>
+      <li>змінювати XP, серію, пройдені уроки й відповіді;</li>
+      <li>видаляти дані.</li>
+    </ul>
+  </div>
+  {{- if .Local}}
+  <p class="warn">Доступ отримає програма на цьому комп’ютері. Дозволяйте, лише якщо ви щойно самі підключали її, наприклад у Claude Code.</p>
+  {{- end}}
+  <form method="post" action="{{.Action}}">
+    <button class="primary" name="decision" value="allow">Дозволити</button>
+    <button name="decision" value="deny">Скасувати</button>
+  </form>
+  <p class="muted">Після цього ви повернетеся на {{.Redirect}}. Відключити доступ можна будь-коли в профілі AI Ladder.</p>
+{{- else}}
+  <h1>Не вдалося підключити</h1>
+  <p>Цей запит надіслав застосунок, якому AI Ladder не довіряє, або адреса повернення неправильна. Доступ не надано.</p>
+  <p><a href="/">До AI Ladder</a></p>
+{{- end}}
+</main>
+</body>
+</html>

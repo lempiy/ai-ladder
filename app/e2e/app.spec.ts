@@ -184,7 +184,10 @@ test('progress moves between two devices, and signing out clears one of them', a
   await phone.page.getByRole('link', { name: 'Головна' }).click();
   await expect(phone.page.getByText('32 XP')).toBeVisible();
 
+  // The welcome screen shows up before the page has reloaded itself.
+  const reloaded = laptop.page.waitForEvent('load');
   await laptop.page.getByRole('button', { name: 'Вийти' }).click();
+  await reloaded;
   await expect(laptop.page.getByRole('heading', { name: 'Вітаю!' })).toBeVisible();
   await laptop.page.reload();
   await expect(laptop.page.getByRole('heading', { name: 'Вітаю!' })).toBeVisible();
@@ -220,6 +223,69 @@ test('signing in on the empty device first explains what to do', async ({ browse
 
   await laptop.getByRole('button', { name: 'Перевірити ще раз' }).click();
   await expect(laptop.getByText('Усе синхронізовано')).toBeVisible();
+});
+
+test('Claude gets access, leaves a card, and loses access again', async ({ page, context }) => {
+  const google = 'http://localhost:9098';
+  await context.addCookies([
+    { name: 'fakeidp_subject', value: crypto.randomUUID(), url: 'http://localhost' },
+  ]);
+  await start(page);
+
+  // Claude opens this page. Sign-in comes first, then the question.
+  const verifier = 'a-verifier-that-is-long-enough-for-the-specification';
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  const client = { client_id: `${google}/claude`, redirect_uri: `${google}/claude/callback` };
+  const query = new URLSearchParams({
+    ...client,
+    response_type: 'code',
+    code_challenge: Buffer.from(hash).toString('base64url'),
+    code_challenge_method: 'S256',
+  });
+  await page.goto(`/api/oauth/authorize?${query}`);
+  await expect(page.getByRole('heading', { name: /доступ до вашого навчання/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Дозволити' }).click();
+  await expect(page.getByText('"connected":true')).toBeVisible();
+
+  const code = new URL(page.url()).searchParams.get('code') ?? '';
+  const answer = await page.request.post('/api/oauth/token', {
+    form: { ...client, grant_type: 'authorization_code', code, code_verifier: verifier },
+  });
+  const { access_token } = (await answer.json()) as { access_token: string };
+  const addCard = () =>
+    page.request.post('/mcp', {
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+        Accept: 'application/json, text/event-stream',
+      },
+      data: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'add_flashcard',
+          arguments: { front: 'Питання від Claude', back: 'Відповідь', concept: 'token' },
+        },
+      },
+    });
+  expect(await (await addCard()).text()).toContain('"saved":true');
+
+  await page.goto('/#/profile');
+  await expect(page.getByText('Усе синхронізовано')).toBeVisible();
+  await expect(page.getByText(/Claude, підключено/)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.goto('/#/review');
+  await expect(page.getByRole('heading', { name: 'Питання від Claude' })).toBeVisible();
+  await page.getByRole('button', { name: 'Прибрати' }).click();
+  await page.getByRole('link', { name: 'На головну' }).last().click();
+  await expect(page.getByText('На сьогодні карток немає.')).toBeVisible();
+
+  await page.goto('/#/profile');
+  await page.getByRole('button', { name: 'Відключити' }).click();
+  await expect(page.getByText(/Claude, підключено/)).toBeHidden();
+  expect((await addCard()).status()).toBe(401);
 });
 
 test('explains why sign-in did not work', async ({ page }) => {

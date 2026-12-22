@@ -56,6 +56,7 @@ server: export OIDC_ISSUER = http://localhost:9099
 server: export GOOGLE_CLIENT_ID = dev
 server: export GOOGLE_CLIENT_SECRET = dev
 server: export ALLOWED_EMAILS = dev@example.com
+server: export OAUTH_CLIENTS = http://localhost:9099,https://claude.ai
 server: export PUBLIC_URL = $(DEV_ORIGIN)
 server: db
 	cd server && go build -o bin/ ./cmd/...

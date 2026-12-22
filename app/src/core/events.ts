@@ -17,7 +17,24 @@ export type EventBody =
   | { type: 'quiz_completed'; payload: { lessonId: string; correct: number; total: number } }
   | { type: 'card_added'; payload: { cardId: string } }
   | { type: 'card_reviewed'; payload: { cardId: string; rating: number; state: Card } }
-  | { type: 'profile_saved'; payload: ProfileAnswers };
+  | { type: 'card_removed'; payload: { cardId: string } }
+  | { type: 'profile_saved'; payload: ProfileAnswers }
+  | ClaudeNote;
+
+/** Written only by the server, when Claude calls a tool. The server rejects these from the app. */
+export type ClaudeNote =
+  | {
+      type: 'card_created';
+      payload: { cardId: string; concept: string; front: string; back: string; note: string };
+    }
+  | { type: 'weak_concept_marked'; payload: { concept: string; reason: string } }
+  | { type: 'question_logged'; payload: LoggedQuestion };
+
+export interface LoggedQuestion {
+  question: string;
+  answer: string;
+  concepts: string[];
+}
 
 export interface QuizAnswer {
   lessonId: string;

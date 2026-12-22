@@ -16,6 +16,9 @@ import (
 	"go.opentelemetry.io/otel/metric"
 
 	"github.com/lempiy/ai-ladder/server/internal/auth"
+	"github.com/lempiy/ai-ladder/server/internal/content"
+	"github.com/lempiy/ai-ladder/server/internal/mcpserver"
+	"github.com/lempiy/ai-ladder/server/internal/oauth"
 	"github.com/lempiy/ai-ladder/server/internal/store"
 )
 
@@ -34,6 +37,7 @@ var eventTypes = map[string]bool{
 	"quiz_completed":   true,
 	"card_added":       true,
 	"card_reviewed":    true,
+	"card_removed":     true,
 	"profile_saved":    true,
 }
 
@@ -43,8 +47,17 @@ type api struct {
 	events metric.Int64Counter
 }
 
-// New returns the root handler. publicURL is the origin the browser sees.
-func New(a *auth.Auth, s *store.Store, publicURL string) (http.Handler, error) {
+// Config is what the handlers need besides the database.
+type Config struct {
+	PublicURL string // The origin the browser sees.
+	// OAuthClients lists the origins of clients that may connect to the MCP server.
+	OAuthClients []string
+	// Transport is for requests to those clients and to the app. Tests replace it.
+	Transport http.RoundTripper
+}
+
+// New returns the root handler.
+func New(a *auth.Auth, s *store.Store, cfg Config) (http.Handler, error) {
 	counter, err := otel.Meter("ai-ladder").Int64Counter("ladder.events.added",
 		metric.WithDescription("New learning events, without repeated deliveries"))
 	if err != nil {
@@ -61,10 +74,20 @@ func New(a *auth.Auth, s *store.Store, publicURL string) (http.Handler, error) {
 	mux.HandleFunc("GET /api/me", h.me)
 	mux.HandleFunc("POST /api/events", h.signedIn(h.addEvents))
 	mux.HandleFunc("GET /api/sync", h.signedIn(h.sync))
+	mux.HandleFunc("GET /api/connections", h.signedIn(h.connections))
+	mux.HandleFunc("DELETE /api/connections/{id}", h.signedIn(h.disconnect))
+
+	authorization := oauth.New(a, s, cfg.PublicURL, cfg.OAuthClients, cfg.Transport)
+	authorization.Register(mux)
+	tools, err := mcpserver.New(s, content.NewLoader(cfg.PublicURL, cfg.Transport))
+	if err != nil {
+		return nil, fmt.Errorf("mcp: %w", err)
+	}
+	mux.Handle(oauth.MCPPath, authorization.Protect(tools))
 
 	// The proxy changes Host, so the browser's origin has to be named.
 	csrf := http.NewCrossOriginProtection()
-	if err := csrf.AddTrustedOrigin(publicURL); err != nil {
+	if err := csrf.AddTrustedOrigin(cfg.PublicURL); err != nil {
 		return nil, fmt.Errorf("PUBLIC_URL: %w", err)
 	}
 	return noStore(csrf.Handler(mux)), nil
@@ -160,6 +183,29 @@ func (h *api) sync(w http.ResponseWriter, r *http.Request, u store.User) {
 		return
 	}
 	reply(w, map[string]any{"events": events, "cursor": next, "more": len(events) == pageSize})
+}
+
+// connections lists the apps that can use the MCP server.
+func (h *api) connections(w http.ResponseWriter, r *http.Request, u store.User) {
+	list, err := h.store.Connections(r.Context(), u.ID)
+	if err != nil {
+		internalError(w, r, err)
+		return
+	}
+	reply(w, map[string]any{"connections": list})
+}
+
+func (h *api) disconnect(w http.ResponseWriter, r *http.Request, u store.User) {
+	id := r.PathValue("id")
+	if _, err := uuid.Parse(id); err != nil {
+		http.Error(w, "id is not a UUID", http.StatusBadRequest)
+		return
+	}
+	if err := h.store.Disconnect(r.Context(), u.ID, id); err != nil {
+		internalError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func noStore(next http.Handler) http.Handler {

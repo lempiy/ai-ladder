@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type Grade, Rating } from 'ts-fsrs';
 import { dueCards, SESSION_CARDS } from '../core/cards';
 import { plural } from '../core/session';
-import { reviewCard } from '../core/store';
+import { removeCard, reviewCard } from '../core/store';
 import { useApp } from '../ui/context';
 
 const GRADES: { rating: Grade; label: string }[] = [
@@ -19,6 +19,10 @@ export function Review() {
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState(false);
   const card = queue[index];
+  const next = () => {
+    setShown(false);
+    setIndex(index + 1);
+  };
 
   if (!card) {
     return (
@@ -57,12 +61,7 @@ export function Review() {
               key={g.rating}
               type="button"
               className="btn"
-              onClick={() =>
-                void reviewCard(card, g.rating, bundle).then(() => {
-                  setShown(false);
-                  setIndex(index + 1);
-                })
-              }
+              onClick={() => void reviewCard(card, g.rating, bundle).then(next)}
             >
               {g.label}
             </button>
@@ -75,6 +74,18 @@ export function Review() {
             Показати відповідь
           </button>
         </>
+      )}
+      {card.source === 'claude' && (
+        <p className="muted small">
+          Картку додав Claude.{' '}
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => void removeCard(card, bundle).then(next)}
+          >
+            Прибрати
+          </button>
+        </p>
       )}
     </main>
   );

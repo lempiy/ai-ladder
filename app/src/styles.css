@@ -311,6 +311,26 @@ summary {
   border-bottom: 1px solid var(--line);
   text-align: left;
 }
+.card .btn + .small {
+  margin-top: 12px;
+}
+.card code {
+  overflow-wrap: anywhere;
+}
+.card dt {
+  margin-top: 12px;
+  font-weight: 600;
+}
+.card dd {
+  margin: 4px 0 0;
+}
+.connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .prose code {
   padding: 1px 5px;
   border-radius: 6px;
