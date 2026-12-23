@@ -4,12 +4,13 @@ import { completeLesson } from '../core/store';
 import { Interactive } from '../interactives';
 import { askClaude, otherAnalogy } from '../ui/claude';
 import { useApp } from '../ui/context';
+import { Prose, Sources } from '../ui/Prose';
 import { navigate } from '../ui/router';
 
 type View = 'main' | 'plain';
 
 export function Lesson({ lesson }: { lesson: BundleLesson }) {
-  const { bundle, openTerm } = useApp();
+  const { bundle } = useApp();
   const [view, setView] = useState<View>('main');
   const scroll = useRef<Record<View, number>>({ main: 0, plain: 0 });
   const article = useRef<HTMLElement>(null);
@@ -40,16 +41,7 @@ export function Lesson({ lesson }: { lesson: BundleLesson }) {
       </nav>
       <h1>{lesson.title}</h1>
       {lesson.status === 'draft' && <p className="tag">чернетка</p>}
-      {/* The HTML comes from our own Markdown; the build drops raw HTML. */}
-      <article
-        ref={article}
-        className="prose"
-        onClick={(e) => {
-          const term = (e.target as HTMLElement).closest<HTMLElement>('[data-term]');
-          if (term?.dataset.term) openTerm(term.dataset.term, term.getBoundingClientRect());
-        }}
-        dangerouslySetInnerHTML={{ __html: lesson.html[view] }}
-      />
+      <Prose ref={article} html={lesson.html[view]} />
       {view === 'main' && (
         <>
           <Interactive id={lesson.explainer} />
@@ -65,18 +57,7 @@ export function Lesson({ lesson }: { lesson: BundleLesson }) {
           Інша аналогія від Claude
         </button>
       ) : (
-        <details className="sources">
-          <summary>Джерела</summary>
-          <ul>
-            {lesson.sources.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
+        <Sources sources={lesson.sources} />
       )}
       <button
         type="button"

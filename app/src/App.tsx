@@ -7,6 +7,7 @@ import { computeProgress } from './core/progress';
 import { db, latestProfile } from './core/store';
 import { Glossary } from './screens/Glossary';
 import { Home } from './screens/Home';
+import { Lab } from './screens/Lab';
 import { Lesson } from './screens/Lesson';
 import { Onboarding } from './screens/Onboarding';
 import { Profile } from './screens/Profile';
@@ -45,13 +46,17 @@ export function App({ bundle }: { bundle: Bundle }) {
     return <Onboarding bundle={bundle} signIn={screen === 'profile' ? id : undefined} />;
 
   const lesson = bundle.lessons.find((l) => l.id === id);
-  const focused = (screen === 'lesson' || screen === 'quiz') && lesson;
+  const lab = bundle.labs.find((l) => l.id === id);
+  const focused =
+    ((screen === 'lesson' || screen === 'quiz') && lesson) || (screen === 'lab' && lab);
   return (
     <AppContext value={state}>
       {screen === 'lesson' && lesson ? (
         <Lesson key={id} lesson={lesson} />
       ) : screen === 'quiz' && lesson ? (
         <Quiz key={id} lesson={lesson} />
+      ) : screen === 'lab' && lab ? (
+        <Lab key={id} lab={lab} />
       ) : screen === 'review' ? (
         <Review />
       ) : screen === 'glossary' ? (

@@ -35,11 +35,11 @@ func (h *server) addTools(srv *mcp.Server) {
 	}
 
 	add(h, srv, read("get_current_topic", "Поточна тема",
-		"What the learner studies now: stage, module and next lesson, whether today's session is done, cards due today, and recent questions to Claude."), currentTopic)
+		"What the learner studies now: stage, module, next lesson and next lab, whether today's session is done, cards due today, and recent questions to Claude."), currentTopic)
 	add(h, srv, read("get_lesson", "Урок",
 		"One lesson: its text, the plain-words version, concepts with definitions, and sources. Test questions are not included."), lesson)
 	add(h, srv, read("get_progress", "Прогрес",
-		"Finished lessons, XP, level, streak in days, and weak concepts."), progress)
+		"Finished lessons, passed labs, XP, level, streak in days, and weak concepts."), progress)
 	add(h, srv, read("get_quiz_history", "Відповіді на тести",
 		"The learner's answers to test questions with the correct answer and explanation, newest first, at most 50."), quizHistory)
 	add(h, srv, read("get_due_reviews", "Картки на сьогодні",
@@ -47,12 +47,17 @@ func (h *server) addTools(srv *mcp.Server) {
 	add(h, srv, read("get_learner_profile", "Профіль",
 		"The learner's own words about how they learn best, what puts them off, what feedback suits them, and their weak concepts."), profile)
 
+	add(h, srv, read("get_lab", "Лабораторна",
+		"A practical lab: the task, the evidence the learner has to show, the criteria, and earlier reviews."), getLab)
+
 	add(h, srv, write("add_flashcard", "Додати картку",
 		"Adds a review card. It appears in the app at the next sync. One fact per card, in Ukrainian."), addFlashcard)
 	add(h, srv, write("mark_weak_concept", "Позначити слабкий концепт",
 		"Marks a concept the learner misunderstands, so tests ask about it more. It clears once they answer correctly."), markWeak)
 	add(h, srv, write("log_question", "Зберегти питання",
 		"Saves a question the learner asked, with a short answer, so they can return to it in the app."), logQuestion)
+	add(h, srv, write("submit_lab_review", "Записати рецензію",
+		"Save the review of a lab after comparing the learner's evidence with get_lab. The app shows it and adds XP for the first pass."), submitLabReview)
 }
 
 type none struct{}
@@ -80,6 +85,7 @@ type topicOut struct {
 	Goal          string        `json:"goal,omitempty"`
 	Module        string        `json:"module,omitempty"`
 	Lesson        *lessonRef    `json:"lesson,omitempty" jsonschema:"the next lesson; missing when all published lessons are done"`
+	Lab           *lessonRef    `json:"next_lab,omitempty" jsonschema:"the next lab that is not passed; details are in get_lab"`
 	AlreadyRead   bool          `json:"already_read" jsonschema:"the lesson is read but its test is not finished"`
 	LastLesson    *lessonRef    `json:"last_finished_lesson,omitempty"`
 	FinishedToday bool          `json:"session_finished_today"`
@@ -118,6 +124,12 @@ func currentTopic(_ context.Context, c *call, _ none) (topicOut, error) {
 					out.Module = m.Title
 				}
 			}
+		}
+	}
+	for _, l := range c.bundle.Labs {
+		if !c.PassedLabs[l.ID] {
+			out.Lab = &lessonRef{l.ID, l.Title}
+			break
 		}
 	}
 	for _, q := range slices.Backward(c.Questions) {
@@ -188,6 +200,7 @@ func lesson(_ context.Context, c *call, in lessonIn) (lessonOut, error) {
 type progressOut struct {
 	Finished      []lessonRef    `json:"finished_lessons"`
 	Published     int            `json:"published_lessons"`
+	PassedLabs    []lessonRef    `json:"passed_labs"`
 	XP            int            `json:"xp"`
 	Level         learning.Level `json:"level"`
 	NextLevelAt   int            `json:"next_level_at_xp,omitempty"`
@@ -198,13 +211,18 @@ type progressOut struct {
 
 func progress(_ context.Context, c *call, _ none) (progressOut, error) {
 	out := progressOut{
-		Finished: []lessonRef{}, Published: len(c.bundle.Lessons),
+		Finished: []lessonRef{}, PassedLabs: []lessonRef{}, Published: len(c.bundle.Lessons),
 		XP: c.XP, Level: c.Level, NextLevelAt: c.NextLevelAt,
 		Streak: c.Streak, FinishedToday: c.FinishedToday, Weak: c.concepts(c.Weak),
 	}
 	for _, l := range c.bundle.Lessons {
 		if c.Done[l.ID] {
 			out.Finished = append(out.Finished, lessonRef{l.ID, l.Title})
+		}
+	}
+	for _, l := range c.bundle.Labs {
+		if c.PassedLabs[l.ID] {
+			out.PassedLabs = append(out.PassedLabs, lessonRef{l.ID, l.Title})
 		}
 	}
 	return out, nil

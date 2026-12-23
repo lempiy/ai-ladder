@@ -338,6 +338,21 @@ summary {
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
+.prose pre {
+  overflow-x: auto;
+  margin: 0 0 1rem;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  line-height: 1.5;
+}
+.prose pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.8125rem;
+  overflow-wrap: normal;
+}
 .prose li {
   margin-bottom: 0.35rem;
 }
@@ -514,6 +529,21 @@ summary {
 }
 .verdict p {
   margin: 0.4rem 0 0;
+}
+.verdict ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.25rem;
+}
+section + .prose {
+  margin-top: 1.25rem;
+}
+.multiline {
+  white-space: pre-line;
+}
+blockquote {
+  margin: 0.6rem 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--control-line);
 }
 .flash {
   min-height: 220px;

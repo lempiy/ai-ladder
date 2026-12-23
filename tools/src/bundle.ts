@@ -1,5 +1,5 @@
 /** The JSON the PWA loads. The app imports these types, so a format change breaks its typecheck. */
-import type { InteractiveId, LessonMeta, Question, Roadmap, Term } from './schema';
+import type { InteractiveId, Lab, LessonMeta, Question, Roadmap, Term } from './schema';
 
 export type { InteractiveId, Question, Term };
 
@@ -9,10 +9,16 @@ export interface BundleLesson extends LessonMeta {
   questions: Question[];
 }
 
+/** `html` is the task. */
+export interface BundleLab extends Omit<Lab, 'task'> {
+  html: string;
+}
+
 export interface Bundle {
   /** Hash of the content. Events carry it so the server can grade against the same questions. */
   version: string;
   roadmap: Roadmap;
   glossary: Term[];
   lessons: BundleLesson[];
+  labs: BundleLab[];
 }

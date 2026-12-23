@@ -22,6 +22,7 @@ type want struct {
 	FinishedToday bool     `json:"finishedToday"`
 	Weak          []string `json:"weak"`
 	Due           []string `json:"due"`
+	Labs          []string `json:"labs"`
 }
 
 // The app runs the same cases in app/src/core/progress.test.ts.
@@ -73,6 +74,7 @@ func TestSameRulesAsInTheApp(t *testing.T) {
 				XP: s.XP, Level: s.Level.Number, Streak: s.Streak, FinishedToday: s.FinishedToday,
 				Done: append([]string{}, slices.Sorted(maps.Keys(s.Done))...),
 				Weak: append([]string{}, s.Weak...), Due: []string{},
+				Labs: append([]string{}, slices.Sorted(maps.Keys(s.PassedLabs))...),
 			}
 			for _, card := range s.DueCards(bundle, shared.Now) {
 				got.Due = append(got.Due, card.ID)

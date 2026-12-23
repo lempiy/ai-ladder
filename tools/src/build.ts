@@ -19,7 +19,11 @@ export function buildBundle(content: Content, { drafts = false } = {}): Bundle {
       },
       questions: l.questions,
     }));
-  const body = { roadmap, glossary, lessons };
+  const labs = content.labs
+    .filter((l) => drafts || l.status === 'ready')
+    .sort((a, b) => order.indexOf(a.after) - order.indexOf(b.after))
+    .map(({ task, ...lab }) => ({ ...lab, html: renderMarkdown(task, match).html }));
+  const body = { roadmap, glossary, lessons, labs };
   const version = createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 12);
   return { version, ...body };
 }

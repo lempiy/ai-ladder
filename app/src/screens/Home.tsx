@@ -13,6 +13,7 @@ const STATE_LABEL = {
 export function Home() {
   const { bundle, progress, cards } = useApp();
   const lesson = nextLesson(bundle, progress);
+  const lab = bundle.labs.find((l) => progress.done.has(l.after) && !progress.passedLabs.has(l.id));
   const due = dueCards(cards, new Date()).length;
   const { level, xp, streak } = progress;
   const span = level.next ? level.next - level.from : 1;
@@ -61,6 +62,18 @@ export function Home() {
           </>
         )}
       </section>
+
+      {lab && (
+        <section className="card" aria-labelledby="lab-title">
+          <h2 id="lab-title">Лабораторна: {lab.title}</h2>
+          <p>
+            {lab.hours} год, {lab.xp} XP. Ви вже знаєте все, що для неї потрібно.
+          </p>
+          <a className="btn" href={`#/lab/${lab.id}`}>
+            Відкрити
+          </a>
+        </section>
+      )}
 
       <section className="card reviews" aria-labelledby="reviews-title">
         <h2 id="reviews-title">Повторення</h2>
@@ -115,6 +128,18 @@ export function Home() {
                           </li>
                         );
                       })}
+                      {bundle.labs
+                        .filter((lab) => m.lessons.some((l) => l.id === lab.after))
+                        .map((lab) => (
+                          <li key={lab.id}>
+                            <a className="lesson-row" href={`#/lab/${lab.id}`}>
+                              Лабораторна: {lab.title}{' '}
+                              <span className="tag">
+                                {progress.passedLabs.has(lab.id) ? 'зараховано' : `${lab.xp} XP`}
+                              </span>
+                            </a>
+                          </li>
+                        ))}
                     </ul>
                   </div>
                 ))}

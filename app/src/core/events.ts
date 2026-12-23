@@ -28,7 +28,19 @@ export type ClaudeNote =
       payload: { cardId: string; concept: string; front: string; back: string; note: string };
     }
   | { type: 'weak_concept_marked'; payload: { concept: string; reason: string } }
-  | { type: 'question_logged'; payload: LoggedQuestion };
+  | { type: 'question_logged'; payload: LoggedQuestion }
+  | { type: 'lab_reviewed'; payload: LabReview };
+
+export interface LabReview {
+  labId: string;
+  verdict: 'passed' | 'needs_work';
+  scores: { criterion: string; met: boolean; comment: string }[];
+  feedback: string;
+  /** What Claude based the verdict on, in the learner's words or numbers. */
+  quote: string;
+  /** What the lab was worth when it was reviewed. Earned once, with the first pass. */
+  xp: number;
+}
 
 export interface LoggedQuestion {
   question: string;

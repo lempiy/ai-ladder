@@ -11,6 +11,7 @@ export const INTERACTIVES = [
 ] as const;
 export type InteractiveId = (typeof INTERACTIVES)[number];
 const interactive = z.enum(INTERACTIVES);
+const sources = z.array(z.strictObject({ title: z.string().min(1), url: httpsUrl })).min(1);
 
 export const lessonMetaSchema = z.strictObject({
   id,
@@ -32,7 +33,7 @@ export const lessonMetaSchema = z.strictObject({
     })
     .refine((v) => v.end > v.start, 'video must end after it starts')
     .optional(),
-  sources: z.array(z.strictObject({ title: z.string().min(1), url: httpsUrl })).min(1),
+  sources,
   analogy_hint: z.string().optional(),
   /** Review cards the learner gets after finishing the lesson. */
   cards: z
@@ -123,11 +124,18 @@ export const roadmapSchema = z.strictObject({
 
 export const labSchema = z.strictObject({
   id,
+  phase: z.int().min(1),
+  /** The lab uses everything up to this lesson, and is offered after it. */
+  after: id,
   title: z.string().min(1),
+  status: z.enum(['draft', 'ready']),
+  /** How long it takes, for example "2–3". */
+  hours: z.string().min(1),
   xp: z.int().min(100).max(200),
   task: z.string().min(1),
   evidence: z.array(z.string().min(1)).min(1),
   rubric: z.array(z.strictObject({ id, criterion: z.string().min(1) })).min(1),
+  sources,
 });
 
 export type LessonMeta = z.infer<typeof lessonMetaSchema>;

@@ -24,6 +24,7 @@ export interface Progress {
   level: { number: number; title: string; from: number; next?: number };
   streak: number;
   weak: Set<string>;
+  passedLabs: Set<string>;
   /** A run of perfect tests, newest last. */
   perfectRun: number;
   finishedToday: boolean;
@@ -40,6 +41,7 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
   const answered = new Set<string>();
   const quizXp = new Map<string, number>();
   const misses = new Map<string, number>();
+  const passedLabs = new Map<string, number>();
   let reviews = 0;
   let perfectRun = 0;
   let finishedToday = false;
@@ -73,6 +75,11 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
       case 'weak_concept_marked':
         misses.set(e.payload.concept, Math.max(WEAK_FROM, misses.get(e.payload.concept) ?? 0));
         break;
+      case 'lab_reviewed': {
+        const { labId, verdict, xp } = e.payload;
+        if (verdict === 'passed' && !passedLabs.has(labId)) passedLabs.set(labId, xp);
+        break;
+      }
       case 'card_reviewed':
         reviews++;
         activeDays.add(e.localDay);
@@ -80,8 +87,8 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
     }
   }
 
-  const xp =
-    read.size * XP.lesson + [...quizXp.values()].reduce((a, b) => a + b, 0) + reviews * XP.review;
+  const sum = (xp: Map<string, number>) => [...xp.values()].reduce((a, b) => a + b, 0);
+  const xp = read.size * XP.lesson + sum(quizXp) + sum(passedLabs) + reviews * XP.review;
   return {
     done,
     read,
@@ -89,6 +96,7 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
     level: levelFor(xp),
     streak: streak(activeDays, today),
     weak: new Set([...misses].filter(([, n]) => n >= WEAK_FROM).map(([c]) => c)),
+    passedLabs: new Set(passedLabs.keys()),
     perfectRun,
     finishedToday,
   };

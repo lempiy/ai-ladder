@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Bundle, Question } from '@ai-ladder/tools/bundle';
+import type { Bundle, BundleLab, Question } from '@ai-ladder/tools/bundle';
 import { expect, type Page, test } from '@playwright/test';
 
 async function start(page: Page): Promise<Bundle> {
@@ -230,7 +230,7 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
   await context.addCookies([
     { name: 'fakeidp_subject', value: crypto.randomUUID(), url: 'http://localhost' },
   ]);
-  await start(page);
+  const bundle = await start(page);
 
   // Claude opens this page. Sign-in comes first, then the question.
   const verifier = 'a-verifier-that-is-long-enough-for-the-specification';
@@ -253,7 +253,7 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
     form: { ...client, grant_type: 'authorization_code', code, code_verifier: verifier },
   });
   const { access_token } = (await answer.json()) as { access_token: string };
-  const addCard = () =>
+  const tool = (name: string, args: object) =>
     page.request.post('/mcp', {
       headers: {
         Authorization: `Bearer ${access_token}`,
@@ -263,12 +263,25 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: {
-          name: 'add_flashcard',
-          arguments: { front: 'Питання від Claude', back: 'Відповідь', concept: 'token' },
-        },
+        params: { name, arguments: args },
       },
     });
+  const addCard = () =>
+    tool('add_flashcard', { front: 'Питання від Claude', back: 'Відповідь', concept: 'token' });
+  const reviewLab = async (lab: BundleLab, met: boolean) => {
+    const answer = await tool('submit_lab_review', {
+      lab_id: lab.id,
+      verdict: met ? 'passed' : 'needs_work',
+      scores: lab.rubric.map((r, i) => ({
+        criterion_id: r.id,
+        met: met || i > 0,
+        comment: 'Див. таблицю.',
+      })),
+      feedback: met ? 'Тепер усе є.' : 'Бракує рядка журналу.',
+      evidence_quote: 'size = 896.00 MiB',
+    });
+    expect(await answer.text()).toContain('"saved":true');
+  };
   expect(await (await addCard()).text()).toContain('"saved":true');
 
   await page.goto('/#/profile');
@@ -281,6 +294,24 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
   await page.getByRole('button', { name: 'Прибрати' }).click();
   await page.getByRole('link', { name: 'На головну' }).last().click();
   await expect(page.getByText('На сьогодні карток немає.')).toBeVisible();
+
+  // A lab goes back once, then it is accepted. Both reviews show up in the app.
+  const lab = bundle.labs[0];
+  if (!lab) throw new Error('no labs');
+  await reviewLab(lab, false);
+  await page.goto(`/#/lab/${lab.id}`);
+  await page.reload();
+  const review = page.getByRole('region', { name: 'Рецензія Claude' });
+  await expect(review).toContainText('Потрібно доопрацювати');
+  await expect(review).toContainText('Бракує рядка журналу.');
+  await reviewLab(lab, true);
+  await page.reload();
+  await expect(review).toContainText('Зараховано, +150 XP');
+  await expect(page.getByRole('button', { name: 'Перевірити з Claude' })).toBeHidden();
+  await page.getByText('Попередні рецензії').click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto('/#/');
+  await expect(page.getByText('150 XP із 500')).toBeVisible();
 
   await page.goto('/#/profile');
   await page.getByRole('button', { name: 'Відключити' }).click();
@@ -327,6 +358,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         'glossary',
         'profile',
         'review',
+        ...bundle.labs.map((l) => `lab/${l.id}`),
         ...ids.flatMap((id) => [`lesson/${id}`, `quiz/${id}`]),
       ];
       test.setTimeout(5_000 * routes.length);

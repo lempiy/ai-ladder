@@ -10,5 +10,8 @@ export function askClaude(prompt: string) {
 export const termQuestion = (term: string, lesson?: string) =>
   `Поясни термін «${term}»${lesson ? ` у контексті уроку «${lesson}»` : ''}. Я senior Go-розробник, вивчаю LLM-інфраструктуру. Українською, з англійськими термінами, з першопринципів.`;
 
+export const labReviewRequest = (title: string, id: string) =>
+  `Перевір мою лабораторну «${title}» з AI Ladder (get_lab, id ${id}). Порівняй мої докази з кожним критерієм. Без доказу критерій не зараховуй. Якщо чогось бракує, дай підказку, а не готове рішення. Потім запиши рецензію через submit_lab_review.\n\nМої докази:\n`;
+
 export const otherAnalogy = (lesson: string, plainText: string) =>
   `Поясни тему «${lesson}» простими словами, як людині без технічної освіти. Дай нову побутову аналогію, не цю:\n\n${plainText}\n\nНаприкінці скажи, де твоя аналогія не працює.`;

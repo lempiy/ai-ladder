@@ -26,7 +26,8 @@ export const SignInProblem = ({ result = '' }: { result?: string }) =>
 export function AccountSection({ signIn }: { signIn?: string }) {
   const { state, at } = useSync();
   const account = useLiveQuery(() => db.account.get('account'));
-  const waiting = useLiveQuery(() => db.events.where('synced').equals(0).count()) ?? 0;
+  // Undefined until counted: do not claim that everything is sent before that.
+  const waiting = useLiveQuery(() => db.events.where('synced').equals(0).count());
   const [leaving, setLeaving] = useState<'no' | 'now' | 'failed'>('no');
 
   const leave = () => {
@@ -64,7 +65,7 @@ export function AccountSection({ signIn }: { signIn?: string }) {
               ? `На цьому пристрої прогрес акаунта ${account.email}, а ви увійшли в інший. Вийдіть і увійдіть у ${account.email}.`
               : state === 'failed'
                 ? `Немає зв’язку із сервером. Прогрес збережено на пристрої, спробуємо ще раз. ${queue}`
-                : state === 'syncing' || waiting
+                : state === 'syncing' || waiting !== 0
                   ? `Синхронізуємо… ${queue}`
                   : `Усе синхронізовано${at ? ` о ${at.toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' })}` : ''}.`}
           </p>

@@ -33,7 +33,9 @@ const (
 				{"id":"q1","type":"single","prompt":"Скільки?","options":["один","два","три"],"answer":1,"explanation":"бо два"},
 				{"id":"q2","type":"order","prompt":"Порядок","options":["а","б","в"],"answer":[2,0,1],"explanation":"так"},
 				{"id":"q3","type":"single","prompt":"Таємне питання","options":["x","y","z"],"answer":0,"explanation":"таємниця"}]},
-			{"id":"l2","phase":1,"module":"m","title":"Другий","concepts":["ttft"],"sources":[],"cards":[],"html":{"main":"","plain":""},"questions":[]}]}`
+			{"id":"l2","phase":1,"module":"m","title":"Другий","concepts":["ttft"],"sources":[],"cards":[],"html":{"main":"","plain":""},"questions":[]}],
+		"labs":[{"id":"lab1","after":"l2","title":"Лаба","xp":150,"html":"<p>Зробіть</p>","evidence":["CSV"],"sources":[],
+			"rubric":[{"id":"data","criterion":"Є дані"},{"id":"analysis","criterion":"Є висновок"}]}]}`
 )
 
 // newClaude serves the metadata document of a client.
@@ -221,7 +223,7 @@ func TestClaudeSeesProgressAndLeavesNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools.Tools) != 9 {
+	if len(tools.Tools) != 11 {
 		t.Errorf("%d tools", len(tools.Tools))
 	}
 	e.sees(s, "get_current_topic", nil, `"lesson":{"id":"l2"`, `"module":"Модуль"`, `"last_finished_lesson":{"id":"l1"`, `"cards_due_today":1`)
@@ -253,6 +255,75 @@ func TestClaudeSeesProgressAndLeavesNotes(t *testing.T) {
 	for _, want := range []string{"card_created", "weak_concept_marked", "question_logged"} {
 		if !slices.Contains(kinds, want) {
 			t.Errorf("the phone did not get %s: %v", want, kinds)
+		}
+	}
+}
+
+func labReview(verdict string, data, analysis bool) map[string]any {
+	return map[string]any{
+		"lab_id": "lab1", "verdict": verdict, "feedback": "Добре.", "evidence_quote": "p95 = 120 мс",
+		"scores": []map[string]any{
+			{"criterion_id": "data", "met": data, "comment": "CSV є"},
+			{"criterion_id": "analysis", "met": analysis, "comment": "див. висновок"},
+		},
+	}
+}
+
+func TestLabReviewEarnsXPOnce(t *testing.T) {
+	t.Parallel()
+	claude := newClaude(t)
+	e := newEnv(t, origin(claude))
+	phone := e.device()
+	s := phone.connect(claude)
+
+	e.sees(s, "get_current_topic", nil, `"next_lab":{"id":"lab1"`)
+	e.sees(s, "get_lab", map[string]any{"id": "lab1"}, `Зробіть`, `"evidence":["CSV"]`, `"id":"analysis"`, `"passed":false`, `"reviews":[]`)
+
+	e.sees(s, "submit_lab_review", labReview("needs_work", true, false), `"saved":true`, `"xp_earned":0`)
+	e.sees(s, "submit_lab_review", labReview("needs_work", true, false), `"saved":false`)
+	e.sees(s, "get_progress", nil, `"xp":0`, `"passed_labs":[]`)
+	e.sees(s, "get_lab", map[string]any{"id": "lab1"}, `"verdict":"needs_work"`, `"evidence_quote":"p95 = 120 мс"`, `"met":false`)
+
+	e.sees(s, "submit_lab_review", labReview("passed", true, true), `"saved":true`, `"xp_earned":150`)
+	e.sees(s, "get_progress", nil, `"xp":150`, `"passed_labs":[{"id":"lab1"`)
+	if _, problem := e.tool(s, "submit_lab_review", labReview("passed", true, true)); !strings.Contains(problem, "already passed") {
+		t.Errorf("a passed lab was reviewed again: %q", problem)
+	}
+	if topic := e.sees(s, "get_current_topic", nil); strings.Contains(topic, "next_lab") {
+		t.Error("a passed lab is still next")
+	}
+	events := phone.pull(0).Events
+	if len(events) != 2 || events[1].Type != "lab_reviewed" {
+		t.Errorf("the phone got %+v", events)
+	}
+}
+
+func TestLabReviewFollowsTheRubric(t *testing.T) {
+	t.Parallel()
+	claude := newClaude(t)
+	e := newEnv(t, origin(claude))
+	s := e.device().connect(claude)
+	change := func(key string, value any) map[string]any {
+		r := labReview("passed", true, true)
+		r[key] = value
+		return r
+	}
+	score := func(id string) map[string]any { return map[string]any{"criterion_id": id, "met": true, "comment": "c"} }
+	for name, c := range map[string]struct {
+		args map[string]any
+		want string
+	}{
+		"passed with a gap":     {labReview("passed", true, false), `verdict "needs_work"`},
+		"strict for no reason":  {labReview("needs_work", true, true), `verdict "passed"`},
+		"no quote":              {change("evidence_quote", " "), "evidence_quote is empty"},
+		"a criterion is missed": {change("scores", []any{score("data")}), `"analysis" needs exactly one`},
+		"scored twice":          {change("scores", []any{score("data"), score("data"), score("analysis")}), `"data" needs exactly one`},
+		"made-up criterion":     {change("scores", []any{score("data"), score("analysis"), score("style")}), "not in the rubric"},
+		"no such lab":           {change("lab_id", "lab9"), "Labs: lab1"},
+		"chooses its own XP":    {change("xp", 9000), "xp"},
+	} {
+		if _, problem := e.tool(s, "submit_lab_review", c.args); !strings.Contains(problem, c.want) {
+			t.Errorf("%s: %q, want %q", name, problem, c.want)
 		}
 	}
 }
@@ -292,6 +363,7 @@ func TestOnlyClaudeWritesNotes(t *testing.T) {
 	d := newEnv(t).device()
 	d.login()
 	d.want(400, "POST", "/api/events", push(learned("card_created", `{"cardId":"claude:1"}`)))
+	d.want(400, "POST", "/api/events", push(learned("lab_reviewed", `{"labId":"lab1","verdict":"passed","xp":9000}`)))
 }
 
 func TestAccessCanBeTakenBack(t *testing.T) {
