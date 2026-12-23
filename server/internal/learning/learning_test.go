@@ -19,6 +19,7 @@ type want struct {
 	Level         int      `json:"level"`
 	Streak        int      `json:"streak"`
 	Done          []string `json:"done"`
+	Known         []string `json:"known"`
 	FinishedToday bool     `json:"finishedToday"`
 	Weak          []string `json:"weak"`
 	Due           []string `json:"due"`
@@ -72,8 +73,9 @@ func TestSameRulesAsInTheApp(t *testing.T) {
 			}
 			got := want{
 				XP: s.XP, Level: s.Level.Number, Streak: s.Streak, FinishedToday: s.FinishedToday,
-				Done: append([]string{}, slices.Sorted(maps.Keys(s.Done))...),
-				Weak: append([]string{}, s.Weak...), Due: []string{},
+				Done:  append([]string{}, slices.Sorted(maps.Keys(s.Done))...),
+				Known: append([]string{}, slices.Sorted(maps.Keys(s.Known))...),
+				Weak:  append([]string{}, s.Weak...), Due: []string{},
 				Labs: append([]string{}, slices.Sorted(maps.Keys(s.PassedLabs))...),
 			}
 			for _, card := range s.DueCards(bundle, shared.Now) {

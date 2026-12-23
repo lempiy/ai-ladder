@@ -23,7 +23,7 @@ import (
 const (
 	callback = "http://localhost:3118/callback"
 	bundle   = `{"version":"v1",
-		"roadmap":{"phases":[{"id":1,"title":"Фундамент","goal":"g","modules":[{"id":"m","title":"Модуль"}]}]},
+		"roadmap":{"phases":[{"id":1,"title":"Фундамент","goal":"g","modules":[{"id":"m","title":"Модуль","lessons":[{"id":"l1"},{"id":"l2"}]}]}]},
 		"glossary":[{"id":"kv-cache","term":"KV-кеш","en":"KV cache","short":"Пам'ять."},{"id":"ttft","term":"TTFT","en":"TTFT","short":"Час."}],
 		"lessons":[
 			{"id":"l1","phase":1,"module":"m","title":"Перший","concepts":["kv-cache"],"sources":[{"title":"s","url":"https://example.com"}],
@@ -35,6 +35,8 @@ const (
 				{"id":"q3","type":"single","prompt":"Таємне питання","options":["x","y","z"],"answer":0,"explanation":"таємниця"}]},
 			{"id":"l2","phase":1,"module":"m","title":"Другий","concepts":["ttft"],"sources":[],"cards":[],"html":{"main":"","plain":""},"questions":[]}],
 		"labs":[{"id":"lab1","after":"l2","title":"Лаба","xp":150,"html":"<p>Зробіть</p>","evidence":["CSV"],"sources":[],
+			"rubric":[{"id":"data","criterion":"Є дані"},{"id":"analysis","criterion":"Є висновок"}]},
+			{"id":"boss1","kind":"boss","phase":1,"after":"l2","title":"Бос","xp":500,"html":"<p>Порадьте</p>","evidence":["Звіт"],"sources":[],
 			"rubric":[{"id":"data","criterion":"Є дані"},{"id":"analysis","criterion":"Є висновок"}]}]}`
 )
 
@@ -296,6 +298,36 @@ func TestLabReviewEarnsXPOnce(t *testing.T) {
 	if len(events) != 2 || events[1].Type != "lab_reviewed" {
 		t.Errorf("the phone got %+v", events)
 	}
+}
+
+func TestBossWaitsForTheWholeStage(t *testing.T) {
+	t.Parallel()
+	claude := newClaude(t)
+	e := newEnv(t, origin(claude))
+	phone := e.device()
+	s := phone.connect(claude)
+	review := labReview("passed", true, true)
+	review["lab_id"] = "boss1"
+
+	// One lesson is finished, the other is skipped after the placement test: both count.
+	phone.want(204, "POST", "/api/events", push(learned("quiz_completed", `{"lessonId":"l1","correct":5,"total":5}`)))
+	e.sees(s, "get_lab", map[string]any{"id": "boss1"}, `"kind":"boss"`, `"lessons_left":1`)
+	if _, problem := e.tool(s, "submit_lab_review", review); !strings.Contains(problem, "1 left") {
+		t.Errorf("the boss was reviewed too early: %q", problem)
+	}
+	e.sees(s, "submit_lab_review", labReview("passed", true, true), `"xp_earned":150`)
+	if topic := e.sees(s, "get_current_topic", nil, `"lesson":{"id":"l2"`); strings.Contains(topic, "next_lab") {
+		t.Error("a locked boss is offered")
+	}
+
+	phone.want(204, "POST", "/api/events", push(learned("placement_completed", `{"phase":1,"answers":[{"questionId":"a","answer":null,"correct":false}],"known":["l2"]}`)))
+	topic := e.sees(s, "get_current_topic", nil, `"next_lab":{"id":"boss1"`, `"last_finished_lesson":{"id":"l1"`)
+	if strings.Contains(topic, `"lesson":{`) {
+		t.Error("a known lesson is still next")
+	}
+	e.sees(s, "get_progress", nil, `"known_lessons":[{"id":"l2"`, `"finished_lessons":[{"id":"l1"`)
+	e.sees(s, "submit_lab_review", review, `"saved":true`, `"xp_earned":500`)
+	e.sees(s, "get_progress", nil, `"xp":650`)
 }
 
 func TestLabReviewFollowsTheRubric(t *testing.T) {

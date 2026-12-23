@@ -106,6 +106,7 @@ describe('the same rules as on the server', () => {
       level: p.level.number,
       streak: p.streak,
       done: [...p.done],
+      known: [...p.known],
       finishedToday: p.finishedToday,
       weak: [...p.weak].sort(),
       labs: [...p.passedLabs],

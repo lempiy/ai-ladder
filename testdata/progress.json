@@ -11,6 +11,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -112,6 +113,7 @@
         "level": 1,
         "streak": 1,
         "done": ["l1"],
+        "known": [],
         "finishedToday": true,
         "weak": [],
         "due": ["c1"],
@@ -220,6 +222,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -271,6 +274,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -322,6 +326,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": ["kv-cache"],
         "due": [],
@@ -346,6 +351,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": ["ttft"],
         "due": [],
@@ -382,6 +388,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -427,6 +434,7 @@
         "level": 1,
         "streak": 3,
         "done": ["l1"],
+        "known": [],
         "finishedToday": true,
         "weak": [],
         "due": [],
@@ -462,6 +470,7 @@
         "level": 1,
         "streak": 1,
         "done": ["l1"],
+        "known": [],
         "finishedToday": true,
         "weak": [],
         "due": [],
@@ -507,6 +516,7 @@
         "level": 1,
         "streak": 3,
         "done": ["l1"],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -535,6 +545,7 @@
         "level": 2,
         "streak": 1,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -563,6 +574,7 @@
         "level": 1,
         "streak": 1,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
@@ -610,6 +622,7 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": ["claude:1"],
@@ -665,6 +678,7 @@
         "level": 1,
         "streak": 1,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": ["c2"],
@@ -775,10 +789,49 @@
         "level": 1,
         "streak": 0,
         "done": [],
+        "known": [],
         "finishedToday": false,
         "weak": [],
         "due": [],
         "labs": ["lab1"]
+      }
+    },
+    {
+      "name": "a placement test skips lessons and leaves their cards, without XP, weak concepts or a finished session",
+      "events": [
+        {
+          "type": "placement_completed",
+          "payload": {
+            "phase": 1,
+            "answers": [
+              { "questionId": "a", "answer": [0, 1], "correct": true },
+              { "questionId": "b", "answer": 7, "correct": false },
+              { "questionId": "c", "answer": null, "correct": false }
+            ],
+            "known": ["l1"]
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        },
+        {
+          "type": "card_added",
+          "payload": {
+            "cardId": "c1"
+          },
+          "localDay": "2026-12-23",
+          "clientTs": "2026-12-23T10:00:00.000Z"
+        }
+      ],
+      "want": {
+        "xp": 0,
+        "level": 1,
+        "streak": 1,
+        "done": [],
+        "known": ["l1"],
+        "finishedToday": false,
+        "weak": [],
+        "due": ["c1"],
+        "labs": []
       }
     }
   ]

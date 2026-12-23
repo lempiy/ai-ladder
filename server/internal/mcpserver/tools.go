@@ -39,7 +39,7 @@ func (h *server) addTools(srv *mcp.Server) {
 	add(h, srv, read("get_lesson", "Урок",
 		"One lesson: its text, the plain-words version, concepts with definitions, and sources. Test questions are not included."), lesson)
 	add(h, srv, read("get_progress", "Прогрес",
-		"Finished lessons, passed labs, XP, level, streak in days, and weak concepts."), progress)
+		"Finished lessons, lessons skipped as known, passed labs, XP, level, streak in days, and weak concepts."), progress)
 	add(h, srv, read("get_quiz_history", "Відповіді на тести",
 		"The learner's answers to test questions with the correct answer and explanation, newest first, at most 50."), quizHistory)
 	add(h, srv, read("get_due_reviews", "Картки на сьогодні",
@@ -48,7 +48,7 @@ func (h *server) addTools(srv *mcp.Server) {
 		"The learner's own words about how they learn best, what puts them off, what feedback suits them, and their weak concepts."), profile)
 
 	add(h, srv, read("get_lab", "Лабораторна",
-		"A practical lab: the task, the evidence the learner has to show, the criteria, and earlier reviews."), getLab)
+		"A practical lab, or the boss that ends a stage: the task, the evidence the learner has to show, the criteria, and earlier reviews."), getLab)
 
 	add(h, srv, write("add_flashcard", "Додати картку",
 		"Adds a review card. It appears in the app at the next sync. One fact per card, in Ukrainian."), addFlashcard)
@@ -84,8 +84,8 @@ type topicOut struct {
 	Phase         string        `json:"phase,omitempty"`
 	Goal          string        `json:"goal,omitempty"`
 	Module        string        `json:"module,omitempty"`
-	Lesson        *lessonRef    `json:"lesson,omitempty" jsonschema:"the next lesson; missing when all published lessons are done"`
-	Lab           *lessonRef    `json:"next_lab,omitempty" jsonschema:"the next lab that is not passed; details are in get_lab"`
+	Lesson        *lessonRef    `json:"lesson,omitempty" jsonschema:"the next lesson; missing when no published lesson is left"`
+	Lab           *lessonRef    `json:"next_lab,omitempty" jsonschema:"the next lab that is not passed, or the boss (project) of the stage once all its lessons are behind; details are in get_lab"`
 	AlreadyRead   bool          `json:"already_read" jsonschema:"the lesson is read but its test is not finished"`
 	LastLesson    *lessonRef    `json:"last_finished_lesson,omitempty"`
 	FinishedToday bool          `json:"session_finished_today"`
@@ -110,7 +110,7 @@ func currentTopic(_ context.Context, c *call, _ none) (topicOut, error) {
 			out.LastLesson = &lessonRef{l.ID, l.Title}
 			continue
 		}
-		if out.Lesson != nil {
+		if out.Lesson != nil || c.Known[l.ID] {
 			continue
 		}
 		out.Lesson, out.AlreadyRead = &lessonRef{l.ID, l.Title}, c.Read[l.ID]
@@ -127,7 +127,7 @@ func currentTopic(_ context.Context, c *call, _ none) (topicOut, error) {
 		}
 	}
 	for _, l := range c.bundle.Labs {
-		if !c.PassedLabs[l.ID] {
+		if !c.PassedLabs[l.ID] && !c.locked(l) {
 			out.Lab = &lessonRef{l.ID, l.Title}
 			break
 		}
@@ -199,6 +199,7 @@ func lesson(_ context.Context, c *call, in lessonIn) (lessonOut, error) {
 
 type progressOut struct {
 	Finished      []lessonRef    `json:"finished_lessons"`
+	Known         []lessonRef    `json:"known_lessons" jsonschema:"skipped after the placement test, only their cards are reviewed"`
 	Published     int            `json:"published_lessons"`
 	PassedLabs    []lessonRef    `json:"passed_labs"`
 	XP            int            `json:"xp"`
@@ -211,13 +212,15 @@ type progressOut struct {
 
 func progress(_ context.Context, c *call, _ none) (progressOut, error) {
 	out := progressOut{
-		Finished: []lessonRef{}, PassedLabs: []lessonRef{}, Published: len(c.bundle.Lessons),
+		Finished: []lessonRef{}, Known: []lessonRef{}, PassedLabs: []lessonRef{}, Published: len(c.bundle.Lessons),
 		XP: c.XP, Level: c.Level, NextLevelAt: c.NextLevelAt,
 		Streak: c.Streak, FinishedToday: c.FinishedToday, Weak: c.concepts(c.Weak),
 	}
 	for _, l := range c.bundle.Lessons {
 		if c.Done[l.ID] {
 			out.Finished = append(out.Finished, lessonRef{l.ID, l.Title})
+		} else if c.Known[l.ID] {
+			out.Known = append(out.Known, lessonRef{l.ID, l.Title})
 		}
 	}
 	for _, l := range c.bundle.Labs {

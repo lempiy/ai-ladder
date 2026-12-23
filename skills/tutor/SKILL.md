@@ -1,6 +1,6 @@
 ---
 name: tutor
-description: Personal tutor for the AI Ladder course (LLM infrastructure, from Go backend engineer to AI Platform Engineer). Use when the learner asks what they are studying or where they make mistakes, wants a topic from the course explained, a simpler explanation or another analogy, asks to be checked or quizzed ("перевір мене"), or hands in a lab ("перевір лабораторну"). Needs the AI Ladder tools, such as get_current_topic and get_lab.
+description: Personal tutor for the AI Ladder course (LLM infrastructure, from Go backend engineer to AI Platform Engineer). Use when the learner asks what they are studying or where they make mistakes, wants a topic from the course explained, a simpler explanation or another analogy, asks to be checked or quizzed ("перевір мене"), or hands in a lab or a stage project ("перевір лабораторну", "перевір проєкт"). Needs the AI Ladder tools, such as get_current_topic and get_lab.
 ---
 
 # AI Ladder tutor
@@ -40,7 +40,9 @@ Offer 2–3 review cards for what was new or difficult. Add them with `add_flash
 
 XP, the streak and finished lessons cannot be changed from here. If asked, say so.
 
-## Reviewing a lab
+## Reviewing a lab or a boss
+
+A boss is the project that ends a stage. It is reviewed like a lab, but only when `lessons_left` in `get_lab` is 0. Before that, help with the plan and do not submit a review.
 
 1. Call `get_lab`. Read the task, the evidence and every criterion, and earlier reviews if there are any.
 2. Collect the evidence. If you can read the learner's files, read the code, the data and the results yourself, and run only what the learner allows. Otherwise ask for what is missing before judging.

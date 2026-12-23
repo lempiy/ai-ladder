@@ -19,6 +19,8 @@ type labIn struct {
 
 type labOut struct {
 	lessonRef
+	Kind     string           `json:"kind" jsonschema:"lab, or boss: the project that ends a stage"`
+	Left     int              `json:"lessons_left" jsonschema:"lessons to finish first; a boss cannot be reviewed before it is 0"`
 	XP       int              `json:"xp" jsonschema:"added by the app when the lab is passed for the first time"`
 	Passed   bool             `json:"passed"`
 	Task     string           `json:"task" jsonschema:"HTML"`
@@ -58,13 +60,18 @@ func (c *call) lab(id string) (content.Lab, error) {
 	return content.Lab{}, inputError("no such lab. Labs: " + strings.Join(ids, ", "))
 }
 
+// locked is only for bosses: an ordinary lab may be done early.
+func (c *call) locked(l content.Lab) bool {
+	return l.Kind == content.Boss && c.LessonsLeft(c.bundle, l) > 0
+}
+
 func getLab(_ context.Context, c *call, in labIn) (labOut, error) {
 	l, err := c.lab(in.ID)
 	if err != nil {
 		return labOut{}, err
 	}
 	out := labOut{
-		lessonRef: lessonRef{l.ID, l.Title}, XP: l.XP, Passed: c.PassedLabs[l.ID],
+		lessonRef: lessonRef{l.ID, l.Title}, Kind: l.Kind, Left: c.LessonsLeft(c.bundle, l), XP: l.XP, Passed: c.PassedLabs[l.ID],
 		Task: appTags.ReplaceAllString(l.HTML, ""), Evidence: l.Evidence, Sources: l.Sources,
 		Rubric: []criterionOut{}, Reviews: []labReviewOut{},
 	}
@@ -104,6 +111,9 @@ func submitLabReview(ctx context.Context, c *call, in reviewIn) (reviewOut, erro
 	}
 	if c.PassedLabs[l.ID] {
 		return reviewOut{}, inputError("this lab is already passed, the review is not saved")
+	}
+	if c.locked(l) {
+		return reviewOut{}, inputError(fmt.Sprintf("the boss opens after all lessons of the stage, %d left; the review is not saved", c.LessonsLeft(c.bundle, l)))
 	}
 	fields := []field{{"feedback", &in.Feedback, 3000, true}, {"evidence_quote", &in.Quote, 1000, true}}
 	for i := range in.Scores {

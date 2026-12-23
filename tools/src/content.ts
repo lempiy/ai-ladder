@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parse } from 'yaml';
 import type { z } from 'zod';
+import type { Placement } from './bundle';
 import { type LessonSource, parseLesson, sectionProblems } from './lesson';
 import {
   glossarySchema,
@@ -9,6 +10,7 @@ import {
   labSchema,
   type LessonMeta,
   lessonMetaSchema,
+  placementSchema,
   type Question,
   quizSchema,
   type Roadmap,
@@ -27,6 +29,7 @@ export interface Content {
   glossary: Term[];
   lessons: Lesson[];
   labs: Lab[];
+  placements: Placement[];
 }
 
 export interface Problem {
@@ -92,13 +95,19 @@ export async function loadContent(dir: string) {
     labs.push(lab);
   }
 
-  const content: Content = { roadmap, glossary, lessons, labs };
+  const placements: Placement[] = [];
+  for (const file of await list('placement', '.yaml')) {
+    const questions = await read(file, placementSchema);
+    if (questions) placements.push({ phase: Number(basename(file, '.yaml')), questions });
+  }
+
+  const content: Content = { roadmap, glossary, lessons, labs, placements };
   problems.push(...crossCheck(content));
   return { content, problems };
 }
 
 /** Rules that span files. */
-export function crossCheck({ roadmap, glossary, lessons, labs }: Content): Problem[] {
+export function crossCheck({ roadmap, glossary, lessons, labs, placements }: Content): Problem[] {
   const problems: Problem[] = [];
   const add = (file: string, message: string) => problems.push({ file, message });
 
@@ -157,6 +166,17 @@ export function crossCheck({ roadmap, glossary, lessons, labs }: Content): Probl
     if (after?.phase !== lab.phase) add(file, `no lesson "${lab.after}" in phase ${lab.phase}`);
     for (const dup of duplicates(lab.rubric.map((r) => r.id)))
       add(file, `criterion "${dup}" is defined twice`);
+  }
+  for (const { phase, questions } of placements) {
+    const file = `placement/${phase}.yaml`;
+    const own = planned.filter((l) => l.phase === phase).map((l) => l.id);
+    const asked = new Set(questions.flatMap((q) => q.lessons));
+    for (const l of asked) if (!own.includes(l)) add(file, `no lesson "${l}" in phase ${phase}`);
+    for (const l of own) if (!asked.has(l)) add(file, `no question checks lesson "${l}"`);
+    for (const c of questions.flatMap((q) => q.question.concepts))
+      if (!terms.has(c)) add(file, `concept "${c}" is not in the glossary`);
+    for (const dup of duplicates(questions.map((q) => q.question.id)))
+      add(file, `question "${dup}" is defined twice`);
   }
   for (const dup of duplicates(cardIds)) add('lessons', `card "${dup}" is defined twice`);
   return problems;

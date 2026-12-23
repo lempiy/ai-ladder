@@ -11,6 +11,20 @@ async function start(page: Page): Promise<Bundle> {
 }
 
 async function answer(page: Page, q: Question, correctly: boolean) {
+  await pick(page, q, correctly);
+  await page.getByRole('button', { name: 'Перевірити' }).click();
+  await expect(
+    page.getByText(correctly ? 'Правильно' : 'Неправильно', { exact: false }).first(),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Далі' }).click();
+}
+
+async function answerPlacement(page: Page, q: Question, correctly = true) {
+  await pick(page, q, correctly);
+  await page.getByRole('button', { name: 'Далі' }).click();
+}
+
+async function pick(page: Page, q: Question, correctly: boolean) {
   await expect(page.getByRole('heading', { name: q.prompt })).toBeVisible();
   if (q.type === 'numeric') {
     const value = correctly ? q.answer : q.answer + 1000;
@@ -24,11 +38,6 @@ async function answer(page: Page, q: Question, correctly: boolean) {
     for (const i of correctly ? right : wrong)
       await page.getByRole('button', { name: q.options[i], exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Перевірити' }).click();
-  await expect(
-    page.getByText(correctly ? 'Правильно' : 'Неправильно', { exact: false }).first(),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Далі' }).click();
 }
 
 function mainQuestions(bundle: Bundle, lesson = 0) {
@@ -82,6 +91,43 @@ test('repeated mistakes bring an extra question, and the test still ends', async
 
   await page.goto('/#/profile');
   await expect(page.getByText(/Слабкі концепти: .*токен/)).toBeVisible();
+});
+
+test('the placement test skips what the learner knows and agrees to skip', async ({ page }) => {
+  const bundle = await start(page);
+  const title = (n: number) => bundle.lessons[n - 1]?.title ?? '';
+  const asked = bundle.placements[0]?.questions ?? [];
+  await page.getByRole('link', { name: 'Пройти тест' }).click();
+  for (const { lessons, question } of asked) {
+    if (lessons.includes('p1-l03-transformer'))
+      await page.getByRole('button', { name: 'Не знаю' }).click();
+    else await answerPlacement(page, question, !lessons.includes('p1-l07-metrics'));
+  }
+
+  await expect(page.getByRole('heading', { name: '12 з 15' })).toBeVisible();
+  // One wrong answer about metrics and batching keeps both lessons.
+  await expect(page.getByRole('checkbox')).toHaveCount(9);
+  await page.getByRole('checkbox', { name: title(2) }).uncheck();
+  await page.getByText('Розбір відповідей').click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Зберегти план' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: title(2) })).toBeVisible();
+  await expect(page.getByText('Що ви вже знаєте?')).toBeHidden();
+  await expect(page.getByRole('link', { name: `${title(1)} знаю, лише повторення` })).toBeVisible();
+  await expect(page.getByText('знаю, лише повторення')).toHaveCount(8);
+  await expect(page.getByText('16 карток чекають, за раз — 5')).toBeVisible();
+  await expect(page.getByText('0 XP із 500')).toBeVisible();
+});
+
+test('the placement test can be refused, and stays on the map', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Пропустити' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Мапа навичок' })).toBeVisible();
+  await expect(page.getByText('Що ви вже знаєте?')).toBeHidden();
+  await page.getByRole('link', { name: 'Вступний тест' }).click();
+  await expect(page.getByText('1 з 15')).toBeVisible();
 });
 
 test('switching versions returns to the same place', async ({ page }) => {
@@ -313,6 +359,27 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
   await page.goto('/#/');
   await expect(page.getByText('150 XP із 500')).toBeVisible();
 
+  // The boss waits for the lessons. The placement test can stand in for them.
+  const boss = bundle.labs.find((l) => l.kind === 'boss');
+  if (!boss) throw new Error('no boss');
+  await page.getByRole('link', { name: `Бос етапу: ${boss.title} ще 12 уроків` }).click();
+  await expect(page.getByText('лишилося 12 уроків')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Перевірити з Claude' })).toBeHidden();
+  await page.goto('/#/placement/1');
+  for (const { question } of bundle.placements[0]?.questions ?? [])
+    await answerPlacement(page, question);
+  await page.getByRole('button', { name: 'Зберегти план' }).click();
+  await expect(page.getByRole('heading', { name: 'Усі доступні уроки пройдено' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Бос етапу: ${boss.title}` })).toBeVisible();
+  await page.goto('/#/profile');
+  await expect(page.getByText('Усе синхронізовано')).toBeVisible();
+  await reviewLab(boss, true);
+  await page.goto(`/#/lab/${boss.id}`);
+  await page.reload();
+  await expect(review).toContainText('Зараховано, +500 XP');
+  await page.goto('/#/');
+  await expect(page.getByText('LLM-практик')).toBeVisible();
+
   await page.goto('/#/profile');
   await page.getByRole('button', { name: 'Відключити' }).click();
   await expect(page.getByText(/Claude, підключено/)).toBeHidden();
@@ -489,6 +556,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
         'glossary',
         'profile',
         'review',
+        'placement/1',
         ...bundle.labs.map((l) => `lab/${l.id}`),
         ...ids.flatMap((id) => [`lesson/${id}`, `quiz/${id}`]),
       ];

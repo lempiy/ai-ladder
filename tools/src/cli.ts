@@ -93,6 +93,7 @@ async function validate(args: string[], log: Log): Promise<number> {
     log(`${l.meta.id} [${l.meta.status}]: ${words} words, ${l.questions.length} questions`);
   }
   for (const l of content.labs) log(`${l.id} [${l.status}]: ${l.rubric.length} criteria`);
+  for (const p of content.placements) log(`placement ${p.phase}: ${p.questions.length} questions`);
   log(
     `OK: ${content.lessons.length} lessons, ${content.labs.length} labs, ${content.glossary.length} terms`,
   );

@@ -98,6 +98,7 @@ type Card struct {
 // State is everything the log says about the learner.
 type State struct {
 	Done, Read    map[string]bool
+	Known         map[string]bool // Skipped after the placement test.
 	XP            int
 	Level         Level
 	NextLevelAt   int // 0 at the top level.
@@ -114,13 +115,35 @@ type State struct {
 	created map[string]content.Card
 }
 
+// Behind says if the lesson is finished, or skipped after the placement test.
+func (s *State) Behind(lessonID string) bool { return s.Done[lessonID] || s.Known[lessonID] }
+
+// LessonsLeft counts the lessons before a lab. A boss waits for the whole phase.
+func (s *State) LessonsLeft(b *content.Bundle, l content.Lab) int {
+	needed := []string{l.After}
+	if l.Kind == content.Boss {
+		needed = nil
+		for _, p := range b.Roadmap.Phases {
+			if p.ID != l.Phase {
+				continue
+			}
+			for _, m := range p.Modules {
+				for _, lesson := range m.Lessons {
+					needed = append(needed, lesson.ID)
+				}
+			}
+		}
+	}
+	return len(slices.DeleteFunc(needed, s.Behind))
+}
+
 // Compute replays the log. today is the learner's calendar day.
 func Compute(events []store.Event, today string) (*State, error) {
 	events = slices.Clone(events)
 	slices.SortStableFunc(events, func(a, b store.Event) int { return cmp.Compare(a.ClientTS, b.ClientTS) })
 
 	s := &State{
-		Done: map[string]bool{}, Read: map[string]bool{}, Profile: map[string]string{},
+		Done: map[string]bool{}, Read: map[string]bool{}, Known: map[string]bool{}, Profile: map[string]string{},
 		PassedLabs: map[string]bool{},
 		due:        map[string]time.Time{}, created: map[string]content.Card{},
 	}
@@ -131,11 +154,12 @@ func Compute(events []store.Event, today string) (*State, error) {
 	for _, e := range events {
 		// The same key can have another type in another event: correct is a number in quiz_completed.
 		var p struct {
-			LessonID string `json:"lessonId"`
-			CardID   string `json:"cardId"`
-			Front    string `json:"front"`
-			Back     string `json:"back"`
-			Concept  string `json:"concept"`
+			LessonID string   `json:"lessonId"`
+			Known    []string `json:"known"`
+			CardID   string   `json:"cardId"`
+			Front    string   `json:"front"`
+			Back     string   `json:"back"`
+			Concept  string   `json:"concept"`
 			State    struct {
 				Due time.Time `json:"due"`
 			} `json:"state"`
@@ -181,6 +205,11 @@ func Compute(events []store.Event, today string) (*State, error) {
 			s.Done[p.LessonID] = true
 			activeDays[e.LocalDay] = true
 			s.FinishedToday = s.FinishedToday || e.LocalDay == today
+		case "placement_completed":
+			for _, id := range p.Known {
+				s.Known[id] = true
+			}
+			activeDays[e.LocalDay] = true
 		case "weak_concept_marked":
 			misses[p.Concept] = max(weakFrom, misses[p.Concept])
 		case "card_added", "card_created":

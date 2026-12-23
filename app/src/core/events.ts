@@ -19,6 +19,7 @@ export type EventBody =
   | { type: 'card_reviewed'; payload: { cardId: string; rating: number; state: Card } }
   | { type: 'card_removed'; payload: { cardId: string } }
   | { type: 'profile_saved'; payload: ProfileAnswers }
+  | { type: 'placement_completed'; payload: PlacementResult }
   | ClaudeNote;
 
 /** Written only by the server, when Claude calls a tool. The server rejects these from the app. */
@@ -46,6 +47,14 @@ export interface LoggedQuestion {
   question: string;
   answer: string;
   concepts: string[];
+}
+
+export interface PlacementResult {
+  phase: number;
+  /** Raw answers, as in QuizAnswer. They earn no XP and make nothing weak: it is not learned yet. */
+  answers: { questionId: string; answer: Answer | null; correct: boolean }[];
+  /** Lessons the learner agreed to skip. Only their cards are left. */
+  known: string[];
 }
 
 export interface QuizAnswer {
