@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l07-metrics, p1-l10-provider-api, p1-l11-cost]
 concepts: [warm-up, open-loop, closed-loop]
+video:
+  youtube_id: "ZJG-tX7_dRg"
+  title: "Understanding Latency: Pitfalls, Lessons & Tools (Gil Tene)"
+  channel: "ChariotSolutions"
+  start: 2615
+  end: 2824
+  focus: "Система стоїть половину часу, а p99,99 ідеальний. Знайдіть, у який момент генератор навантаження перестає міряти. Це і є замкнене навантаження."
 sources:
   - title: "Schroeder et al. Open Versus Closed: A Cautionary Tale"
     url: "https://www.usenix.org/conference/nsdi-06/open-versus-closed-cautionary-tale"

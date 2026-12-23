@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l01-tokens, p1-l07-metrics]
 concepts: [sse, token-limits, reasoning-tokens]
+video:
+  youtube_id: "Cb7MvYXJqnU"
+  title: "97% of the Output I Paid For Was Hidden"
+  channel: "Slav Kurochkin"
+  start: 66
+  end: 187
+  focus: "Де у відповіді API видно reasoning-токени й за яким тарифом їх оплачують. Коротка відповідь не означає короткого рахунку."
 sources:
   - title: "Claude API: Rate limits"
     url: "https://platform.claude.com/docs/en/api/rate-limits"

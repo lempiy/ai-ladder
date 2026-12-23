@@ -35,7 +35,11 @@ const commands: Record<string, Command> = {
     run: build,
   },
   voice: { summary: 'Generate narration audio', milestone: 'M4' },
-  'check-videos': { summary: 'Check that YouTube videos can be embedded', milestone: 'M4' },
+  'check-videos': {
+    summary: 'Check that YouTube videos exist and can be embedded (needs the network)',
+    milestone: 'M4',
+    run: checkVideos,
+  },
 };
 
 export function usage(): string {
@@ -102,6 +106,32 @@ async function linkGlossary(args: string[], log: Log): Promise<number> {
   for (const l of content.lessons)
     log(`${l.meta.id}: ${renderMarkdown(mainMarkdown(l.source), match).terms.join(', ')}`);
   return 0;
+}
+
+/** Owners delete videos and forbid embedding, and the lesson would show an empty player. */
+async function checkVideos(args: string[], log: Log): Promise<number> {
+  const content = await loadValid(options(args).content, log);
+  if (!content) return 1;
+  const checks = content.lessons.flatMap(({ meta: { id, video } }) =>
+    video ? [videoProblem(video.youtube_id).then((problem) => ({ id, video, problem }))] : [],
+  );
+  const results = await Promise.all(checks);
+  for (const { id, video, problem } of results)
+    log(`${problem ? 'error' : 'ok'}: ${id}: ${video.youtube_id} ${problem ?? video.title}`);
+  return results.some((r) => r.problem) ? 1 : 0;
+}
+
+async function videoProblem(id: string): Promise<string | undefined> {
+  const url = new URL('https://www.youtube.com/oembed?format=json');
+  url.searchParams.set('url', `https://www.youtube.com/watch?v=${id}`);
+  try {
+    const { status } = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (status === 200) return;
+    if (status === 401) return 'cannot be embedded';
+    return status === 400 || status === 404 ? 'does not exist' : `could not check: HTTP ${status}`;
+  } catch (error) {
+    return `could not check: ${String(error)}`;
+  }
 }
 
 async function build(args: string[], log: Log): Promise<number> {

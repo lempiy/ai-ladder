@@ -1,7 +1,7 @@
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Bundle } from './bundle';
 import { runCli } from './cli';
 
@@ -92,6 +92,8 @@ describe('validate rejects', () => {
       'minutes: 5\ninteractive: nope',
       'interactive: Invalid option',
     ],
+    ['a video link instead of its id', LESSON, 'youtube_id: "', 'youtube_id: "https://', '11 char'],
+    ['a video fragment that is too long', LESSON, /end: \d+/, 'end: 9999', 'at most 240 seconds'],
     ['a typo in a field name', LESSON, 'minutes:', 'minuts:', 'minuts'],
     ['an answer outside the options', QUIZ, 'answer: 0', 'answer: 9', 'missing option'],
     [
@@ -118,6 +120,28 @@ describe('validate rejects', () => {
     expect(output).toContain(message);
     expect(code).toBe(1);
   });
+});
+
+test('check-videos names videos that are gone or cannot be embedded', async () => {
+  const status = new Map([
+    ['zduSFxRajkE', 401],
+    ['eMlx5fFNoYc', 404],
+    ['zjkBMFhNj_g', 503],
+  ]);
+  const answer = (url: URL) => {
+    const id = url.searchParams.get('url')?.split('v=')[1] ?? '';
+    return Promise.resolve(new Response('{}', { status: status.get(id) ?? 200 }));
+  };
+  vi.stubGlobal('fetch', vi.fn(answer));
+  const { code, output } = await run('check-videos', '--content', dir);
+  expect(code).toBe(1);
+  expect(output).toContain('p1-l01-tokens: zduSFxRajkE cannot be embedded');
+  expect(output).toContain('p1-l02-attention: eMlx5fFNoYc does not exist');
+  expect(output).toContain('p1-l03-transformer: zjkBMFhNj_g could not check: HTTP 503');
+  expect(output).toContain('ok: p1-l04-sampling');
+  status.clear();
+  expect((await run('check-videos', '--content', dir)).code).toBe(0);
+  vi.unstubAllGlobals();
 });
 
 test('build leaves drafts out unless asked, and versions follow content', async () => {

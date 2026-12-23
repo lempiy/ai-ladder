@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l02-attention]
 concepts: [transformer, attention-head, mlp, parameter, quantization]
+video:
+  youtube_id: "zjkBMFhNj_g"
+  title: "Intro to Large Language Models"
+  channel: "Andrej Karpathy"
+  start: 22
+  end: 126
+  focus: "Та сама формула на іншій моделі: 70 млрд параметрів по 2 байти. Порахуйте розмір файлу до того, як його назвуть."
 sources:
   - title: "Vaswani et al. Attention Is All You Need"
     url: "https://arxiv.org/abs/1706.03762"

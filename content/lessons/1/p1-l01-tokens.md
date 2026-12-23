@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: []
 concepts: [token, tokenizer, bpe]
+video:
+  youtube_id: "zduSFxRajkE"
+  title: "Let's build the GPT Tokenizer"
+  channel: "Andrej Karpathy"
+  start: 570
+  end: 684
+  focus: "Той самий текст корейською займає значно більше токенів, ніж англійською. Стежте за причиною: на яких текстах навчали токенізатор."
 sources:
   - title: "Sennrich et al. Neural Machine Translation of Rare Words with Subword Units (BPE)"
     url: "https://aclanthology.org/P16-1162/"

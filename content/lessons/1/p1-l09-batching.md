@@ -8,6 +8,13 @@ minutes: 5
 prerequisites: [p1-l06-prefill-decode, p1-l07-metrics, p1-l08-kv-cache]
 concepts: [static-batching, continuous-batching]
 interactive: batching-simulator
+video:
+  youtube_id: "iiyu86UZwGg"
+  title: "Continuous Batching: Optimize LLM Serving Throughput and Latency"
+  channel: "Ready Tensor"
+  start: 159
+  end: 358
+  focus: "У батчі вже є A, B і C. Стежте, коли входить D і коли виходить B, та що в цей час роблять решта."
 sources:
   - title: "Yu et al. Orca: A Distributed Serving System for Transformer-Based Generative Models"
     url: "https://www.usenix.org/conference/osdi22/presentation/yu"

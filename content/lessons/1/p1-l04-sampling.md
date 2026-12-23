@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l03-transformer]
 concepts: [logit, temperature, top-p, greedy-decoding]
+video:
+  youtube_id: "wjZofJX0v4M"
+  title: "Transformers, the tech behind LLMs"
+  channel: "3Blue1Brown"
+  start: 1343
+  end: 1563
+  focus: "Як змінюється форма розподілу, коли росте T, і що стається за T = 0. Наприкінці — що таке logits."
 sources:
   - title: "Holtzman et al. The Curious Case of Neural Text Degeneration (top-p)"
     url: "https://arxiv.org/abs/1904.09751"

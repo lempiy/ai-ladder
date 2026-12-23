@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l02-attention, p1-l08-kv-cache, p1-l10-provider-api]
 concepts: [token-price, prompt-caching]
+video:
+  youtube_id: "gzOBM9Rg6oI"
+  title: "Prompt Caching Explained: How LLM APIs Cut Input Costs by 90%"
+  channel: "Agent Engineering"
+  start: 117
+  end: 204
+  focus: "Що саме лежить у кеші та чому один змінений токен робить непридатним усе після нього."
 sources:
   - title: "Claude API: Pricing (тарифи станом на грудень 2026)"
     url: "https://platform.claude.com/docs/en/about-claude/pricing"

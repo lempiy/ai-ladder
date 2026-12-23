@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l06-prefill-decode]
 concepts: [ttft, tpot, throughput, goodput]
+video:
+  youtube_id: "DW-mo65DJ-Q"
+  title: "LLM Inference Performance: Latency and Throughput Metrics"
+  channel: "Ready Tensor"
+  start: 82
+  end: 187
+  focus: "Які метрики описують одного користувача, а які — весь сервер. ITL тут — те, що в уроці названо TPOT."
 sources:
   - title: "NVIDIA NIM. LLM Benchmarking: Metrics"
     url: "https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html"

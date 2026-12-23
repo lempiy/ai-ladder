@@ -12,6 +12,12 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: { ...devices['Pixel 7'], channel: 'chrome', baseURL: `http://localhost:${PORT}` },
+  // Browsers on one computer share its notifications and clear each other's, so tests that show
+  // them run last, one at a time.
+  projects: [
+    { name: 'app', grepInvert: /@alone/ },
+    { name: 'alone', grep: /@alone/, dependencies: ['app'], workers: 1 },
+  ],
   // The real server with a fake Google. The database comes from `make db`.
   webServer: [
     {

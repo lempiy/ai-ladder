@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l02-attention, p1-l05-gpu-memory]
 concepts: [prefill, decode, chunked-prefill]
+video:
+  youtube_id: "U_O17odipF4"
+  title: "KV Cache and LLM Inference: Prefill vs Decode"
+  channel: "Byte Receipts"
+  start: 22
+  end: 94
+  focus: "Скільки проходів моделі потрібно, щоб прочитати промпт, і скільки — щоб написати відповідь. Числа автора — з іграшкової моделі на CPU, важливе співвідношення."
 sources:
   - title: "Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve"
     url: "https://arxiv.org/abs/2403.02310"
