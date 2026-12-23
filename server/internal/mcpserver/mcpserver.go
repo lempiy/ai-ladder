@@ -12,7 +12,6 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-	_ "time/tzdata" // The container has no time zones of its own.
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -26,8 +25,7 @@ import (
 )
 
 const (
-	timeZone = "Europe/Kyiv"
-	maxBody  = 64 << 10
+	maxBody = 64 << 10
 	// The log cannot be cleaned, so a tool stuck in a loop must stop early.
 	maxWritesPerDay = 50
 )
@@ -56,7 +54,7 @@ type server struct {
 
 // New returns the MCP endpoint. It expects the user of a checked access token in the request.
 func New(s *store.Store, c *content.Loader) (http.Handler, error) {
-	zone, err := time.LoadLocation(timeZone)
+	zone, err := learning.Zone()
 	if err != nil {
 		return nil, err
 	}

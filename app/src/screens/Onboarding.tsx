@@ -26,7 +26,7 @@ const QUESTIONS: { key: keyof ProfileAnswers; label: string; hint: string }[] = 
   {
     key: 'best_time',
     label: 'Коли голова працює найкраще?',
-    hint: 'Наприклад: вранці, до 9:00. Тоді й приходитиме нагадування.',
+    hint: 'Наприклад: вранці, до 9:00.',
   },
 ];
 

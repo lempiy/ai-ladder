@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	_ "time/tzdata" // The container has no time zones of its own.
 
 	"github.com/lempiy/ai-ladder/server/internal/content"
 	"github.com/lempiy/ai-ladder/server/internal/store"
@@ -26,6 +27,9 @@ const (
 	// weakFrom is how many misses make a concept weak.
 	weakFrom = 2
 )
+
+// Zone is where the learner lives. Their calendar days start there.
+func Zone() (*time.Location, error) { return time.LoadLocation("Europe/Kyiv") }
 
 var levels = []Level{
 	{1, "LLM-користувач", 0},

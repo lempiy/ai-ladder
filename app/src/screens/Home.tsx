@@ -2,6 +2,7 @@ import { dueCards, SESSION_CARDS } from '../core/cards';
 import { lessonState, nextLesson, plural } from '../core/session';
 import { useApp } from '../ui/context';
 import { InstallCard } from '../ui/InstallCard';
+import { ReminderCard } from '../ui/ReminderSection';
 
 const STATE_LABEL = {
   done: 'пройдено',
@@ -92,6 +93,7 @@ export function Home() {
         )}
       </section>
 
+      <ReminderCard />
       <InstallCard />
 
       <section className="map" aria-labelledby="map-title">

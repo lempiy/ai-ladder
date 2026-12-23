@@ -18,7 +18,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
         // Sign-in opens /api/... as a page: it has to reach the server, not the cached app.
         navigateFallbackDenylist: [/^\/api\//],
-        globIgnores: ['**/*-{greek,greek-ext,vietnamese}-*', '404.html'],
+        globIgnores: ['**/*-{greek,greek-ext,vietnamese}-*', '404.html', 'push-sw.js'],
+        importScripts: ['push-sw.js'],
       },
       manifest: {
         name: 'AI Ladder',

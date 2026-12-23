@@ -4,6 +4,7 @@ import { useApp } from '../ui/context';
 import { AccountSection } from '../ui/Account';
 import { ClaudeSection } from '../ui/ClaudeSection';
 import { InstallSection } from '../ui/InstallCard';
+import { ReminderSection } from '../ui/ReminderSection';
 import { ProfileForm } from './Onboarding';
 
 export function Profile({ signIn }: { signIn?: string }) {
@@ -16,6 +17,7 @@ export function Profile({ signIn }: { signIn?: string }) {
       <h1>Профіль</h1>
       <p>Слабкі концепти: {weak.length ? weak.join(', ') : 'поки немає'}.</p>
       <AccountSection signIn={signIn} />
+      <ReminderSection />
       <ClaudeSection />
       <h2>Про вас</h2>
       <ProfileForm

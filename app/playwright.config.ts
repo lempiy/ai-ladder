@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4174;
@@ -32,6 +33,8 @@ export default defineConfig({
         GOOGLE_CLIENT_SECRET: 'e2e',
         ALLOWED_EMAILS: 'dev@example.com',
         OAUTH_CLIENTS: `http://localhost:${IDP_PORT}`,
+        // Any 32 bytes are a key. Without Google's part nothing is sent by itself.
+        VAPID_PRIVATE_KEY: randomBytes(32).toString('base64url'),
       },
     },
     {

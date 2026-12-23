@@ -1,5 +1,6 @@
 import { liveQuery } from 'dexie';
 import { useSyncExternalStore } from 'react';
+import { forgetDevice } from '../core/reminder';
 import { db } from '../core/store';
 import { signOut as signOutNow, sync, type SyncResult } from '../core/sync';
 
@@ -59,6 +60,7 @@ export function startSync() {
 
 export async function signOut() {
   await exclusively(signOutNow);
+  await forgetDevice().catch((error: unknown) => console.warn('reminder', error));
   // Start over with empty state instead of resetting every screen.
   window.location.replace('/');
 }

@@ -196,6 +196,33 @@ func (a *Auth) User(r *http.Request) (store.User, error) {
 	return u, err
 }
 
+// VerifyService checks that Google signed the request for this server on behalf of the service account.
+func (a *Auth) VerifyService(r *http.Request, audience, account string) error {
+	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return errors.New("no token")
+	}
+	provider, _, err := a.client(r.Context())
+	if err != nil {
+		return err
+	}
+	id, err := provider.VerifierContext(r.Context(), &oidc.Config{ClientID: audience}).Verify(r.Context(), raw)
+	if err != nil {
+		return fmt.Errorf("verify token: %w", err)
+	}
+	var claims struct {
+		Email    string `json:"email"`
+		Verified bool   `json:"email_verified"`
+	}
+	if err := id.Claims(&claims); err != nil {
+		return fmt.Errorf("read claims: %w", err)
+	}
+	if !claims.Verified || claims.Email != account {
+		return errors.New("another account")
+	}
+	return nil
+}
+
 // Allowed tells whether the email is on the allowlist.
 func (a *Auth) Allowed(email string) bool {
 	return slices.ContainsFunc(a.cfg.AllowedEmails, func(e string) bool { return strings.EqualFold(e, email) })
