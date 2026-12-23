@@ -6,6 +6,7 @@ import { askClaude, otherAnalogy } from '../ui/claude';
 import { useApp } from '../ui/context';
 import { Prose, Sources } from '../ui/Prose';
 import { navigate } from '../ui/router';
+import { Video } from '../ui/Video';
 
 type View = 'main' | 'plain';
 
@@ -46,6 +47,7 @@ export function Lesson({ lesson }: { lesson: BundleLesson }) {
         <>
           <Interactive id={lesson.explainer} />
           <Interactive id={lesson.interactive} />
+          <Video video={lesson.video} />
         </>
       )}
       {view === 'plain' ? (

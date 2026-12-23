@@ -7,6 +7,13 @@ status: draft
 minutes: 5
 prerequisites: [p1-l01-tokens]
 concepts: [embedding, attention, qkv, causal-mask]
+video:
+  youtube_id: "eMlx5fFNoYc"
+  title: "Attention in transformers, step-by-step"
+  channel: "3Blue1Brown"
+  start: 113
+  end: 270
+  focus: "Слово mole має три значення, а вектор на вході один. Зверніть увагу, звідки береться уточнення і чому останній вектор мусить увібрати весь текст."
 sources:
   - title: "Vaswani et al. Attention Is All You Need"
     url: "https://arxiv.org/abs/1706.03762"

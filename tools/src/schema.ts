@@ -13,6 +13,9 @@ export type InteractiveId = (typeof INTERACTIVES)[number];
 const interactive = z.enum(INTERACTIVES);
 const sources = z.array(z.strictObject({ title: z.string().min(1), url: httpsUrl })).min(1);
 
+/** The step with a video, an animation or a simulation takes about three minutes. */
+const MAX_VIDEO = 240;
+
 export const lessonMetaSchema = z.strictObject({
   id,
   phase: z.int().min(1),
@@ -26,12 +29,17 @@ export const lessonMetaSchema = z.strictObject({
   explainer: interactive.optional(),
   video: z
     .strictObject({
-      youtube_id: z.string().min(1),
+      youtube_id: z.string().regex(/^[\w-]{11}$/, 'must be the 11 characters after v='),
+      title: z.string().min(1),
+      channel: z.string().min(1),
+      /** Seconds. The lesson shows only this part. */
       start: z.int().min(0),
       end: z.int().positive(),
+      /** What to look for while watching. */
       focus: z.string().min(1),
     })
     .refine((v) => v.end > v.start, 'video must end after it starts')
+    .refine((v) => v.end - v.start <= MAX_VIDEO, `video must be at most ${MAX_VIDEO} seconds`)
     .optional(),
   sources,
   analogy_hint: z.string().optional(),

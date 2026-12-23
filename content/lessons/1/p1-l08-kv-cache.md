@@ -9,6 +9,13 @@ prerequisites: [p1-l02-attention, p1-l05-gpu-memory, p1-l06-prefill-decode]
 concepts: [kv-cache, paged-attention, preemption]
 interactive: gpu-memory-calculator
 explainer: kv-cache-fill
+video:
+  youtube_id: "80bIUggRJf4"
+  title: "The KV Cache: Memory Usage in Transformers"
+  channel: "Efficient NLP"
+  start: 356
+  end: 466
+  focus: "Формула розміру кешу по множниках. Помітьте, які з них залежать від моделі, а які — від вашого навантаження."
 sources:
   - title: "Kwon et al. Efficient Memory Management for LLM Serving with PagedAttention"
     url: "https://arxiv.org/abs/2309.06180"

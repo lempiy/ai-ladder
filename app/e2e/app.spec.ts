@@ -319,7 +319,30 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
   expect((await addCard()).status()).toBe(401);
 });
 
-test('reminders: offered after a session, set up in the profile, shown by the browser', async ({
+test('video: nothing from YouTube until the learner asks', async ({ page, context }) => {
+  const asked: string[] = [];
+  await context.route(/youtube|ytimg/, (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: '<title>player</title>' });
+  });
+  await start(page);
+  await page.goto('/#/lesson/p1-l08-kv-cache');
+  await expect(page.getByRole('heading', { name: 'Відеофрагмент, 1:50' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Дивитися' }).click();
+  await expect(page.getByText('Для відео потрібен інтернет.')).toBeVisible();
+  expect(asked).toEqual([]);
+
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'Дивитися' }).click();
+  await expect(page.locator('.video iframe')).toBeVisible();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toMatch(/youtube-nocookie\.com\/embed\/80bIUggRJf4\?start=356&end=466&/);
+});
+
+test('reminders: offered after a session, set up in the profile, shown by the browser @alone', async ({
   page,
   context,
 }) => {

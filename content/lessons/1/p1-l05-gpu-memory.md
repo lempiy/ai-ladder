@@ -8,6 +8,13 @@ minutes: 5
 prerequisites: [p1-l03-transformer]
 concepts: [vram, memory-bandwidth]
 interactive: gpu-memory-calculator
+video:
+  youtube_id: "jmTnCics1qY"
+  title: "Why AI Inference is a Memory Bandwidth Problem"
+  channel: "Why This in Tech?"
+  start: 69
+  end: 130
+  focus: "Названо розмір ваг і пропускну здатність. Поділіть одне на інше: скільки токенів за секунду — стеля для одного запиту?"
 sources:
   - title: "NVIDIA H100: характеристики"
     url: "https://www.nvidia.com/en-us/data-center/h100/"

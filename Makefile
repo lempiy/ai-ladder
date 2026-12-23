@@ -1,5 +1,5 @@
 # `make check` runs the same checks as CI. The parts are independent: use `make -j4 check`.
-.PHONY: check skill db content check-web check-server check-app check-e2e check-tools setup dev preview server
+.PHONY: check check-videos skill db content check-web check-server check-app check-e2e check-tools setup dev preview server
 
 check: check-web check-app check-tools check-server
 
@@ -40,6 +40,10 @@ check-tools:
 	npm run -w tools typecheck
 	npm run -w tools test
 	npm run -s -w tools cli -- validate
+
+# Asks YouTube, so it is not a part of `check`.
+check-videos:
+	npm run -s -w tools cli -- check-videos
 
 check-server: db
 	cd server && golangci-lint run ./...
