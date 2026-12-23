@@ -67,9 +67,13 @@ function textOf(node: Element): string {
   return node.children.map((c) => (c.type === 'text' ? c.value : '')).join('');
 }
 
-/** Makes wide tables scrollable from the keyboard, and empty corner headers plain cells. */
-function accessibleTables() {
+/** Makes wide tables and code scrollable from the keyboard, and empty corner headers plain cells. */
+function accessibleBlocks() {
   return (tree: Root) => {
+    visit(tree, 'element', (node) => {
+      if (node.tagName === 'pre')
+        node.properties = { role: 'group', ariaLabel: 'Код', tabIndex: 0 };
+    });
     visit(tree, 'element', (node, index, parent) => {
       if (node.tagName !== 'table' || !parent || index === undefined) return;
       const wrapper: Element = {
@@ -94,7 +98,7 @@ export function renderMarkdown(markdown: string, match: TermMatcher, { plain = f
     .use(remarkGfm)
     .use(remarkRehype)
     .use(() => linkTerms(match, plain, terms))
-    .use(accessibleTables)
+    .use(accessibleBlocks)
     .use(rehypeStringify)
     .processSync(markdown)
     .toString();

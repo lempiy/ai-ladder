@@ -63,6 +63,27 @@ type Question struct {
 	Day      string   `json:"-"`
 }
 
+// LabReview is Claude's verdict on a lab. The server writes XP, so a tool cannot choose it.
+type LabReview struct {
+	LabID    string  `json:"labId"`
+	Verdict  string  `json:"verdict"`
+	Scores   []Score `json:"scores"`
+	Feedback string  `json:"feedback"`
+	Quote    string  `json:"quote"`
+	XP       int     `json:"xp"`
+	Day      string  `json:"-"`
+}
+
+// Passed is the verdict that earns XP.
+const Passed = "passed"
+
+// Score says if one criterion is met.
+type Score struct {
+	Criterion string `json:"criterion"`
+	Met       bool   `json:"met"`
+	Comment   string `json:"comment"`
+}
+
 // Card is a review card with the time it is due.
 type Card struct {
 	content.Card
@@ -81,6 +102,8 @@ type State struct {
 	FinishedToday bool
 	Answers       []Answer
 	Questions     []Question
+	LabReviews    []LabReview
+	PassedLabs    map[string]bool
 	Profile       map[string]string
 
 	due     map[string]time.Time
@@ -94,11 +117,12 @@ func Compute(events []store.Event, today string) (*State, error) {
 
 	s := &State{
 		Done: map[string]bool{}, Read: map[string]bool{}, Profile: map[string]string{},
-		due: map[string]time.Time{}, created: map[string]content.Card{},
+		PassedLabs: map[string]bool{},
+		due:        map[string]time.Time{}, created: map[string]content.Card{},
 	}
 	activeDays, answered := map[string]bool{}, map[string]bool{}
 	quizXP, misses := map[string]int{}, map[string]int{}
-	reviews := 0
+	reviews, labXP := 0, 0
 
 	for _, e := range events {
 		// The same key can have another type in another event: correct is a number in quiz_completed.
@@ -114,6 +138,7 @@ func Compute(events []store.Event, today string) (*State, error) {
 		}
 		var a Answer
 		var q Question
+		var lab LabReview
 		var profile map[string]string
 		var into any = &p
 		switch e.Type {
@@ -121,6 +146,8 @@ func Compute(events []store.Event, today string) (*State, error) {
 			into = &a
 		case "question_logged":
 			into = &q
+		case "lab_reviewed":
+			into = &lab
 		case "profile_saved":
 			into = &profile
 		}
@@ -172,6 +199,13 @@ func Compute(events []store.Event, today string) (*State, error) {
 		case "question_logged":
 			q.Day = e.LocalDay
 			s.Questions = append(s.Questions, q)
+		case "lab_reviewed":
+			lab.Day = e.LocalDay
+			s.LabReviews = append(s.LabReviews, lab)
+			if lab.Verdict == Passed && !s.PassedLabs[lab.LabID] {
+				s.PassedLabs[lab.LabID] = true
+				labXP += lab.XP
+			}
 		case "profile_saved":
 			// Skipping the questions on a second device must not hide the earlier answers.
 			if slices.ContainsFunc(slices.Collect(maps.Values(profile)), func(a string) bool { return strings.TrimSpace(a) != "" }) {
@@ -180,7 +214,7 @@ func Compute(events []store.Event, today string) (*State, error) {
 		}
 	}
 
-	s.XP = len(s.Read)*xpLesson + reviews*xpReview
+	s.XP = len(s.Read)*xpLesson + reviews*xpReview + labXP
 	for _, xp := range quizXP {
 		s.XP += xp
 	}

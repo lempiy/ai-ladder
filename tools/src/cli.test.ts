@@ -8,6 +8,7 @@ import { runCli } from './cli';
 const REAL = resolve(import.meta.dirname, '../../content');
 const LESSON = 'lessons/1/p1-l01-tokens.md';
 const QUIZ = 'quizzes/p1-l01-tokens.yaml';
+const LAB = 'labs/p1-lab1-local-model.yaml';
 let dir: string;
 
 beforeEach(async () => {
@@ -100,6 +101,15 @@ describe('validate rejects', () => {
       '- id: q1\n  reserve: true\n',
       'exactly 5 main questions',
     ],
+    ['a lab after an unknown lesson', LAB, 'after: p1-l12', 'after: p1-l99', 'no lesson "p1-l99'],
+    [
+      'a lab whose file has another name',
+      LAB,
+      'id: p1-lab1',
+      'id: p1-lab9',
+      'file name must match',
+    ],
+    ['a criterion defined twice', LAB, '- id: method', '- id: data', 'criterion "data"'],
     ['a term defined twice', 'glossary.yaml', '- id: tokenizer', '- id: token', 'defined twice'],
   ];
   test.each(cases)('%s', async (_name, file, from, to, message) => {
@@ -117,10 +127,11 @@ test('build leaves drafts out unless asked, and versions follow content', async 
     return JSON.parse(await readFile(out, 'utf8')) as Bundle;
   };
   await edit(LESSON, 'status: draft', 'status: ready');
-  expect((await build()).lessons.map((l) => l.id)).toEqual(['p1-l01-tokens']);
+  expect(await build()).toMatchObject({ lessons: [{ id: 'p1-l01-tokens' }], labs: [] });
 
   const first = await build('--drafts');
   expect(first.lessons.length).toBeGreaterThan(1);
+  expect(first.labs[0]?.html).toContain('<pre role="group"');
   expect((await build('--drafts')).version).toBe(first.version);
   await edit(QUIZ, 'answer: 0', 'answer: 1');
   expect((await build('--drafts')).version).not.toBe(first.version);

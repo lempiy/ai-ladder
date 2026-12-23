@@ -10,6 +10,7 @@ A personal learning PWA: 15 minutes a day from senior Go backend engineer to AI 
 | `server` | API, MCP server for Claude, push (Go) |
 | `tools` | Content pipeline (TypeScript) |
 | `content` | Lessons, quizzes, labs, glossary |
+| `skills` | How Claude tutors and reviews labs. `make skill` packs it for claude.ai |
 
 ## Development
 

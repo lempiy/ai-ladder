@@ -88,7 +88,10 @@ async function validate(args: string[], log: Log): Promise<number> {
     const words = `${countWords(mainMarkdown(l.source))} + ${countWords(plainMarkdown(l.source))}`;
     log(`${l.meta.id} [${l.meta.status}]: ${words} words, ${l.questions.length} questions`);
   }
-  log(`OK: ${content.lessons.length} lessons, ${content.glossary.length} terms`);
+  for (const l of content.labs) log(`${l.id} [${l.status}]: ${l.rubric.length} criteria`);
+  log(
+    `OK: ${content.lessons.length} lessons, ${content.labs.length} labs, ${content.glossary.length} terms`,
+  );
   return 0;
 }
 
@@ -108,6 +111,8 @@ async function build(args: string[], log: Log): Promise<number> {
   const bundle = buildBundle(content, { drafts });
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, JSON.stringify(bundle));
-  log(`${out}: version ${bundle.version}, ${bundle.lessons.length} lessons`);
+  log(
+    `${out}: version ${bundle.version}, ${bundle.lessons.length} lessons, ${bundle.labs.length} labs`,
+  );
   return 0;
 }

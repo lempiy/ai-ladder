@@ -26,6 +26,7 @@ type Bundle struct {
 	} `json:"roadmap"`
 	Glossary []Term   `json:"glossary"`
 	Lessons  []Lesson `json:"lessons"`
+	Labs     []Lab    `json:"labs"`
 }
 
 // Phase is a stage of the course.
@@ -62,6 +63,24 @@ type Lesson struct {
 		Plain string `json:"plain"`
 	} `json:"html"`
 	Questions []Question `json:"questions"`
+}
+
+// Lab is a practical task that Claude reviews.
+type Lab struct {
+	ID       string      `json:"id"`
+	After    string      `json:"after"`
+	Title    string      `json:"title"`
+	XP       int         `json:"xp"`
+	HTML     string      `json:"html"`
+	Evidence []string    `json:"evidence"`
+	Rubric   []Criterion `json:"rubric"`
+	Sources  []Source    `json:"sources"`
+}
+
+// Criterion is one thing a lab has to show.
+type Criterion struct {
+	ID        string `json:"id"`
+	Criterion string `json:"criterion"`
 }
 
 // Source is where the facts of a lesson come from.

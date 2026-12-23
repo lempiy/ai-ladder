@@ -1,7 +1,7 @@
 // Package mcpserver gives Claude tools to see what the learner studies and to leave notes for them.
 //
-// Tools never change progress: they can only add cards, weak concepts and questions, as events in
-// the same log the app uses. XP follows from the log by the rules in package learning.
+// Tools never change progress: they can only add cards, weak concepts, questions and lab reviews, as
+// events in the same log the app uses. XP follows from the log by the rules in package learning.
 package mcpserver
 
 import (
@@ -34,13 +34,16 @@ const (
 
 const instructions = `AI Ladder is a personal course that turns a senior backend engineer into an AI Platform Engineer. The learner reads and writes Ukrainian; keep technical terms in English.
 Before answering a question about the course, call get_current_topic and get_learner_profile. Before explaining a mistake, call get_quiz_history with wrong_only.
-Do not reveal answers to test questions the learner has not answered yet. Offer to save a card, a weak concept or a question; do it when the learner agrees.`
+Do not reveal answers to test questions the learner has not answered yet. Offer to save a card, a weak concept or a question; do it when the learner agrees.
+When asked for a simpler explanation or another analogy, use everyday life without IT terms, not the analogy from the lesson, and say where it breaks. When asked to check understanding, let the learner explain first, then point at the gaps without rewriting the explanation.
+To review a lab, call get_lab and compare the learner's evidence with every criterion. "I did it" is not evidence. If something is missing, give hints and not the solution. Base the verdict on the learner's own numbers, tell the learner, then call submit_lab_review.`
 
 // Writes lists the event types that only this server may add.
 var Writes = map[string]bool{
 	"card_created":        true,
 	"weak_concept_marked": true,
 	"question_logged":     true,
+	"lab_reviewed":        true,
 }
 
 type server struct {

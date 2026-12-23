@@ -87,7 +87,9 @@ export async function loadContent(dir: string) {
   const labs: Lab[] = [];
   for (const file of await list('labs', '.yaml')) {
     const lab = await read(file, labSchema);
-    if (lab) labs.push(lab);
+    if (!lab) continue;
+    if (basename(file, '.yaml') !== lab.id) error(file, `file name must match id "${lab.id}"`);
+    labs.push(lab);
   }
 
   const content: Content = { roadmap, glossary, lessons, labs };
@@ -96,7 +98,7 @@ export async function loadContent(dir: string) {
 }
 
 /** Rules that span files. */
-export function crossCheck({ roadmap, glossary, lessons }: Content): Problem[] {
+export function crossCheck({ roadmap, glossary, lessons, labs }: Content): Problem[] {
   const problems: Problem[] = [];
   const add = (file: string, message: string) => problems.push({ file, message });
 
@@ -148,6 +150,13 @@ export function crossCheck({ roadmap, glossary, lessons }: Content): Problem[] {
       add(quizFile, `need exactly 5 main questions, found ${questions.length - reserve}`);
     if (reserve < 3 || reserve > 5) add(quizFile, `need 3–5 reserve questions, found ${reserve}`);
     cardIds.push(...meta.cards.map((c) => c.id));
+  }
+  for (const lab of labs) {
+    const file = `labs/${lab.id}.yaml`;
+    const after = planned.find((l) => l.id === lab.after);
+    if (after?.phase !== lab.phase) add(file, `no lesson "${lab.after}" in phase ${lab.phase}`);
+    for (const dup of duplicates(lab.rubric.map((r) => r.id)))
+      add(file, `criterion "${dup}" is defined twice`);
   }
   for (const dup of duplicates(cardIds)) add('lessons', `card "${dup}" is defined twice`);
   return problems;

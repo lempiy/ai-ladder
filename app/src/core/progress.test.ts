@@ -108,6 +108,7 @@ describe('the same rules as on the server', () => {
       done: [...p.done],
       finishedToday: p.finishedToday,
       weak: [...p.weak].sort(),
+      labs: [...p.passedLabs],
       due: dueCards(cardsFromEvents(log, bundle), new Date(shared.now)).map((c) => c.id),
     }).toEqual(want);
   });

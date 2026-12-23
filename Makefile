@@ -1,5 +1,5 @@
 # `make check` runs the same checks as CI. The parts are independent: use `make -j4 check`.
-.PHONY: check db content check-web check-server check-app check-e2e check-tools setup dev preview server
+.PHONY: check skill db content check-web check-server check-app check-e2e check-tools setup dev preview server
 
 check: check-web check-app check-tools check-server
 
@@ -18,6 +18,13 @@ check-app: content
 	npm run -w app typecheck
 	npm run -w app test
 	npm run -w app build
+
+# The tutor skill as a ZIP for claude.ai. Claude Code finds it in .claude/skills by itself.
+skill:
+	mkdir -p dist
+	rm -f dist/tutor.zip
+	cd skills && zip -qr ../dist/tutor.zip tutor
+	@echo dist/tutor.zip
 
 # Local Postgres in Docker for the server, its tests and browser tests.
 db:
