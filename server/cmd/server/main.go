@@ -1,4 +1,7 @@
-// Command server runs the AI Ladder API. `server migrate` updates the database schema and exits.
+// Command server runs the AI Ladder API.
+//
+// `server migrate` updates the database schema and exits. `server vapid-key` prints a new private key
+// for reminders: pipe it straight into the secret store.
 package main
 
 import (
@@ -16,9 +19,11 @@ import (
 	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"golang.org/x/oauth2/google"
 
 	"github.com/lempiy/ai-ladder/server/internal/auth"
 	"github.com/lempiy/ai-ladder/server/internal/httpapi"
+	"github.com/lempiy/ai-ladder/server/internal/reminder"
 	"github.com/lempiy/ai-ladder/server/internal/store"
 	"github.com/lempiy/ai-ladder/server/internal/telemetry"
 )
@@ -35,6 +40,13 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	if len(args) == 1 && args[0] == "vapid-key" {
+		key, err := reminder.NewVAPIDKey()
+		if err == nil {
+			_, err = fmt.Print(key)
+		}
+		return err
+	}
 	databaseURL, err := env("DATABASE_URL")
 	if err != nil {
 		return err
@@ -64,9 +76,14 @@ func serve(ctx context.Context, db *store.Store) error {
 	if err != nil {
 		return fmt.Errorf("telemetry: %w", err)
 	}
+	reminders, err := reminderConfig(ctx)
+	if err != nil {
+		return fmt.Errorf("reminders: %w", err)
+	}
 	handler, err := httpapi.New(auth.New(cfg, db), db, httpapi.Config{
 		PublicURL:    cfg.PublicURL,
 		OAuthClients: list(cmp.Or(os.Getenv("OAUTH_CLIENTS"), "https://claude.ai")),
+		Reminder:     reminders,
 	})
 	if err != nil {
 		return err
@@ -111,6 +128,25 @@ func authConfig() (auth.Config, error) {
 		PublicURL:     strings.TrimSuffix(public, "/"),
 		AllowedEmails: list(emails),
 	}, errors.Join(err1, err2, err3, err4)
+}
+
+// reminderConfig leaves out what is not set: reminders are off without a key, and without the job
+// they are not sent by themselves.
+func reminderConfig(ctx context.Context) (reminder.Config, error) {
+	cfg := reminder.Config{VAPIDKey: os.Getenv("VAPID_PRIVATE_KEY")}
+	if os.Getenv("REMINDER_JOB") == "" {
+		return cfg, nil
+	}
+	job, err1 := env("REMINDER_JOB")
+	queue, err2 := env("REMINDER_QUEUE")
+	caller, err3 := env("REMINDER_CALLER")
+	client, err4 := google.DefaultClient(ctx, "https://www.googleapis.com/auth/cloud-platform")
+	if err := errors.Join(err1, err2, err3, err4); err != nil {
+		return cfg, err
+	}
+	client.Timeout = 10 * time.Second
+	cfg.Google = &reminder.Google{Job: job, Queue: queue, Caller: caller, HTTP: client}
+	return cfg, nil
 }
 
 func list(s string) []string {

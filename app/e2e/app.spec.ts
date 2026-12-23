@@ -319,6 +319,114 @@ test('Claude gets access, leaves a card, and loses access again', async ({ page,
   expect((await addCard()).status()).toBe(401);
 });
 
+test('reminders: offered after a session, set up in the profile, shown by the browser', async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    { name: 'fakeidp_subject', value: crypto.randomUUID(), url: 'http://localhost' },
+  ]);
+  await context.grantPermissions(['notifications']);
+  // A test browser has no connection to a push service, so it gets a made-up address.
+  const keys = { p256dh: await publicKey(), auth: Buffer.alloc(16).toString('base64url') };
+  await page.addInitScript((keys) => {
+    const endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`;
+    const saved = () => localStorage.getItem('fake-push');
+    const subscription = () => ({
+      toJSON: () => JSON.parse(saved() ?? '') as unknown,
+      unsubscribe: () => Promise.resolve(localStorage.removeItem('fake-push')),
+    });
+    Object.assign(PushManager.prototype, {
+      getSubscription: () => Promise.resolve(saved() && subscription()),
+      subscribe: () => {
+        localStorage.setItem('fake-push', JSON.stringify({ endpoint, keys }));
+        return Promise.resolve(subscription());
+      },
+    });
+  }, keys);
+
+  const bundle = await start(page);
+  await page.goto('/#/profile');
+  await expect(page.getByText('Щоб увімкнути, увійдіть через Google.')).toBeVisible();
+  await page.getByRole('link', { name: 'Увійти через Google' }).click();
+  await expect(page.getByRole('button', { name: 'Увімкнути на цьому пристрої' })).toBeVisible();
+  await page.getByRole('link', { name: 'Головна' }).click();
+  await expect(page.getByRole('heading', { name: 'Мапа навичок' })).toBeVisible();
+  await expect(page.getByText('Нагадувати щоранку?')).toBeHidden();
+
+  await page.getByRole('link', { name: 'Почати' }).click();
+  await page.getByRole('button', { name: 'До тесту' }).click();
+  for (const q of mainQuestions(bundle)) await answer(page, q, true);
+  await page.getByRole('link', { name: 'На головну' }).click();
+  await page.getByRole('button', { name: 'Увімкнути' }).click();
+  await expect(page.getByText('Нагадаємо о 09:00.')).toBeVisible();
+
+  await page.goto('/#/profile');
+  await page.getByLabel('Час, за Києвом').fill('07:30');
+  await page.getByRole('button', { name: 'неділя' }).click();
+  await page.getByRole('button', { name: 'Зберегти розклад' }).click();
+  await expect(page.getByText('Збережено.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.reload();
+  await expect(page.getByLabel('Час, за Києвом')).toHaveValue('07:30');
+  await expect(page.getByRole('button', { name: 'неділя' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+
+  // The browser hands the message to the real service worker.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  const devtools = await context.newCDPSession(page);
+  const registered = new Promise<string>((resolve) => {
+    devtools.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      if (registrations[0]) resolve(registrations[0].registrationId);
+    });
+  });
+  await devtools.send('ServiceWorker.enable');
+  await devtools.send('ServiceWorker.deliverPushMessage', {
+    origin: new URL(page.url()).origin,
+    registrationId: await registered,
+    data: JSON.stringify({ title: 'KV-кеш', body: '15 хв', url: '/#/lesson/p1-l08-kv-cache' }),
+  });
+  const shown = () =>
+    page.evaluate(async () => {
+      const found = await (await navigator.serviceWorker.ready).getNotifications();
+      return found.map((n) => `${n.title}: ${n.body}`);
+    });
+  await expect.poll(shown).toEqual(['KV-кеш: 15 хв']);
+
+  // Tapping it. Focus needs a real tap, so that step is left out.
+  const worker = context.serviceWorkers()[0];
+  if (!worker) throw new Error('no service worker');
+  const tap = (action: string) =>
+    worker.evaluate(async (action) => {
+      const scope = self as unknown as { registration: ServiceWorkerRegistration };
+      const [notification] = await scope.registration.getNotifications();
+      const { WindowClient, NotificationEvent } = self as unknown as {
+        WindowClient: { prototype: object };
+        NotificationEvent: new (type: string, init: object) => Event;
+      };
+      Object.assign(WindowClient.prototype, { focus: () => Promise.resolve() });
+      self.dispatchEvent(new NotificationEvent('notificationclick', { notification, action }));
+    }, action);
+  // This server has nobody to wait for an hour, so the learner has to hear about it.
+  await tap('snooze');
+  await expect.poll(shown).toEqual(['Не вдалося відкласти: Натисніть, щоб відкрити заняття.']);
+  await tap('');
+  await expect(page).toHaveURL(/lesson\/p1-l08-kv-cache/);
+
+  await page.goto('/#/profile');
+  await page.getByRole('button', { name: 'Вимкнути на цьому пристрої' }).click();
+  await expect(page.getByRole('button', { name: 'Увімкнути на цьому пристрої' })).toBeVisible();
+});
+
+async function publicKey() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+    'deriveBits',
+  ]);
+  return Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64url');
+}
+
 test('explains why sign-in did not work', async ({ page }) => {
   await page.goto('/#/profile/denied');
   await expect(page.getByRole('alert')).toContainText('не має доступу');

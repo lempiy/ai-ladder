@@ -188,12 +188,35 @@ progress::-moz-progress-bar {
   background: var(--accent);
 }
 
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.days button {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  background: none;
+  font-weight: 600;
+}
+.days button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 /* Home */
 .card {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
+}
+main:not(.home) > .card + .card {
+  margin-top: 16px;
 }
 .home {
   display: grid;

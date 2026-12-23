@@ -19,6 +19,7 @@ import (
 	"github.com/lempiy/ai-ladder/server/internal/content"
 	"github.com/lempiy/ai-ladder/server/internal/mcpserver"
 	"github.com/lempiy/ai-ladder/server/internal/oauth"
+	"github.com/lempiy/ai-ladder/server/internal/reminder"
 	"github.com/lempiy/ai-ladder/server/internal/store"
 )
 
@@ -52,8 +53,9 @@ type Config struct {
 	PublicURL string // The origin the browser sees.
 	// OAuthClients lists the origins of clients that may connect to the MCP server.
 	OAuthClients []string
-	// Transport is for requests to those clients and to the app. Tests replace it.
+	// Transport is for requests to those clients, to the app and to push services. Tests replace it.
 	Transport http.RoundTripper
+	Reminder  reminder.Config
 }
 
 // New returns the root handler.
@@ -79,7 +81,13 @@ func New(a *auth.Auth, s *store.Store, cfg Config) (http.Handler, error) {
 
 	authorization := oauth.New(a, s, cfg.PublicURL, cfg.OAuthClients, cfg.Transport)
 	authorization.Register(mux)
-	tools, err := mcpserver.New(s, content.NewLoader(cfg.PublicURL, cfg.Transport))
+	lessons := content.NewLoader(cfg.PublicURL, cfg.Transport)
+	reminders, err := reminder.New(a, s, lessons, cfg.PublicURL, cfg.Reminder, cfg.Transport)
+	if err != nil {
+		return nil, fmt.Errorf("reminders: %w", err)
+	}
+	reminders.Register(mux, h.signedIn)
+	tools, err := mcpserver.New(s, lessons)
 	if err != nil {
 		return nil, fmt.Errorf("mcp: %w", err)
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/lempiy/ai-ladder/server/internal/auth"
 	"github.com/lempiy/ai-ladder/server/internal/fakeidp"
 	"github.com/lempiy/ai-ladder/server/internal/httpapi"
+	"github.com/lempiy/ai-ladder/server/internal/reminder"
 	"github.com/lempiy/ai-ladder/server/internal/store/storetest"
 )
 
@@ -30,6 +31,8 @@ type env struct {
 	url string
 	idp *fakeidp.IDP
 	tls *httptest.Server
+	// outside stands for Google and the push services.
+	outside *outside
 }
 
 // newEnv starts the server. The origins are the MCP clients it trusts.
@@ -59,12 +62,21 @@ func newEnv(t *testing.T, clients ...string) *env {
 		Issuer: idp.Issuer, ClientID: "app", ClientSecret: "secret", PublicURL: apiServer.URL,
 		AllowedEmails: []string{"learner@example.com", "second@example.com"},
 	}, s)
+	key, err := reminder.NewVAPIDKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := &outside{next: apiServer.Client().Transport, status: map[string]int{}}
 	if apiHandler, err = httpapi.New(a, s, httpapi.Config{
-		PublicURL: apiServer.URL, OAuthClients: clients, Transport: apiServer.Client().Transport,
+		PublicURL: apiServer.URL, OAuthClients: clients, Transport: out,
+		Reminder: reminder.Config{VAPIDKey: key, Google: &reminder.Google{
+			Job: "projects/p/locations/l/jobs/j", Queue: "projects/p/locations/l/queues/q",
+			Caller: scheduler, HTTP: &http.Client{Transport: out},
+		}},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	return &env{t, apiServer.URL, idp, apiServer}
+	return &env{t, apiServer.URL, idp, apiServer, out}
 }
 
 // device is a browser with its own cookies.

@@ -126,17 +126,21 @@ func (i *IDP) token(w http.ResponseWriter, r *http.Request) {
 	if i.Tamper != nil {
 		i.Tamper(claims)
 	}
-	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: i.key, KeyID: "1"}}, nil)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	idToken, err := jwt.Signed(signer).Claims(claims).Serialize()
+	idToken, err := i.Sign(claims)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	reply(w, map[string]any{"access_token": "unused", "token_type": "Bearer", "id_token": idToken})
+}
+
+// Sign returns an ID token with the claims.
+func (i *IDP) Sign(claims map[string]any) (string, error) {
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: jose.JSONWebKey{Key: i.key, KeyID: "1"}}, nil)
+	if err != nil {
+		return "", err
+	}
+	return jwt.Signed(signer).Claims(claims).Serialize()
 }
 
 func reply(w http.ResponseWriter, body any) {
