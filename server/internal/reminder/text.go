@@ -20,7 +20,7 @@ type message struct {
 func compose(s *learning.State, b *content.Bundle, now time.Time) (m message, ok bool) {
 	var parts []string
 	for _, l := range b.Lessons {
-		if s.Done[l.ID] {
+		if s.Behind(l.ID) {
 			continue
 		}
 		m = message{Title: l.Title, URL: "/#/lesson/" + l.ID}

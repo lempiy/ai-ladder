@@ -3,7 +3,13 @@ import { Dexie, type EntityTable } from 'dexie';
 import type { Grade } from 'ts-fsrs';
 import { review, type ReviewCard, termCardId } from './cards';
 import { localDay } from './day';
-import { type AppEvent, type EventBody, inOrder, type ProfileAnswers } from './events';
+import {
+  type AppEvent,
+  type EventBody,
+  inOrder,
+  type PlacementResult,
+  type ProfileAnswers,
+} from './events';
 
 /** Who the events on this device belong to, and how far it has read the server's log. */
 export interface Account {
@@ -51,6 +57,17 @@ async function addCards(ids: string[], contentVersion: string, now: Date) {
 
 export const addTermCard = (term: Term, bundle: Bundle, now = new Date()) =>
   addCards([termCardId(term.id)], bundle.version, now);
+
+/** What is known skips the lesson but not the reviews. */
+export async function completePlacement(result: PlacementResult, bundle: Bundle, now = new Date()) {
+  await record({ type: 'placement_completed', payload: result }, bundle.version, now);
+  const known = bundle.lessons.filter((l) => result.known.includes(l.id));
+  await addCards(
+    known.flatMap((l) => l.cards.map((c) => c.id)),
+    bundle.version,
+    now,
+  );
+}
 
 export async function completeLesson(lesson: BundleLesson, bundle: Bundle, now = new Date()) {
   await record({ type: 'lesson_completed', payload: { lessonId: lesson.id } }, bundle.version, now);

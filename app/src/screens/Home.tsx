@@ -1,20 +1,31 @@
 import { dueCards, SESSION_CARDS } from '../core/cards';
-import { lessonState, nextLesson, plural } from '../core/session';
+import { placementQuestions } from '../core/placement';
+import { lessonsLeft, lessonState, nextLesson, plural } from '../core/session';
 import { useApp } from '../ui/context';
 import { InstallCard } from '../ui/InstallCard';
 import { ReminderCard } from '../ui/ReminderSection';
+import { PlacementCard } from './Placement';
 
 const STATE_LABEL = {
   done: 'пройдено',
+  known: 'знаю, лише повторення',
   next: 'далі',
   available: 'доступний',
   planned: 'готується',
 };
 
+export const LAB_KIND = { lab: 'Лабораторна', boss: 'Бос етапу' };
+
 export function Home() {
   const { bundle, progress, cards } = useApp();
   const lesson = nextLesson(bundle, progress);
-  const lab = bundle.labs.find((l) => progress.done.has(l.after) && !progress.passedLabs.has(l.id));
+  const lab = bundle.labs.find(
+    (l) => !progress.passedLabs.has(l.id) && !lessonsLeft(l, bundle, progress),
+  );
+  const placements = bundle.placements.filter(
+    (p) => !progress.placed.has(p.phase) && placementQuestions(p, progress).length > 0,
+  );
+  const placement = placements.find((p) => p.phase === lesson?.phase);
   const due = dueCards(cards, new Date()).length;
   const { level, xp, streak } = progress;
   const span = level.next ? level.next - level.from : 1;
@@ -42,6 +53,8 @@ export function Home() {
         </div>
       </header>
 
+      {placement && <PlacementCard key={placement.phase} test={placement} />}
+
       <section className="card session">
         <span className="muted">
           {progress.finishedToday ? 'Сесію на сьогодні пройдено' : 'Сьогодні, ~15 хв'}
@@ -66,9 +79,11 @@ export function Home() {
 
       {lab && (
         <section className="card" aria-labelledby="lab-title">
-          <h2 id="lab-title">Лабораторна: {lab.title}</h2>
+          <h2 id="lab-title">
+            {LAB_KIND[lab.kind]}: {lab.title}
+          </h2>
           <p>
-            {lab.hours} год, {lab.xp} XP. Ви вже знаєте все, що для неї потрібно.
+            {lab.hours} год, {lab.xp} XP. Ви вже знаєте все, що для цього потрібно.
           </p>
           <a className="btn" href={`#/lab/${lab.id}`}>
             Відкрити
@@ -109,6 +124,11 @@ export function Home() {
                   <span className="muted small"> тижні {p.weeks}</span>
                 </summary>
                 <p className="muted small">{p.goal}</p>
+                {placements.some((test) => test.phase === p.id) && (
+                  <a className="lesson-row" href={`#/placement/${p.id}`}>
+                    Вступний тест <span className="tag">пропустити відоме</span>
+                  </a>
+                )}
                 {p.modules.map((m) => (
                   <div key={m.id}>
                     <h3>{m.title}</h3>
@@ -131,7 +151,9 @@ export function Home() {
                         );
                       })}
                       {bundle.labs
-                        .filter((lab) => m.lessons.some((l) => l.id === lab.after))
+                        .filter(
+                          (lab) => lab.kind === 'lab' && m.lessons.some((l) => l.id === lab.after),
+                        )
                         .map((lab) => (
                           <li key={lab.id}>
                             <a className="lesson-row" href={`#/lab/${lab.id}`}>
@@ -145,6 +167,23 @@ export function Home() {
                     </ul>
                   </div>
                 ))}
+                {bundle.labs
+                  .filter((boss) => boss.kind === 'boss' && boss.phase === p.id)
+                  .map((boss) => {
+                    const left = lessonsLeft(boss, bundle, progress);
+                    return (
+                      <a key={boss.id} className="lesson-row boss" href={`#/lab/${boss.id}`}>
+                        <strong>Бос етапу: {boss.title}</strong>{' '}
+                        <span className="tag">
+                          {progress.passedLabs.has(boss.id)
+                            ? 'зараховано'
+                            : left
+                              ? `ще ${plural(left, 'урок', 'уроки', 'уроків')}`
+                              : `${boss.xp} XP`}
+                        </span>
+                      </a>
+                    );
+                  })}
               </details>
             </li>
           ))}

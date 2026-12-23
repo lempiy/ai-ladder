@@ -10,6 +10,7 @@ import { Home } from './screens/Home';
 import { Lab } from './screens/Lab';
 import { Lesson } from './screens/Lesson';
 import { Onboarding } from './screens/Onboarding';
+import { Placement } from './screens/Placement';
 import { Profile } from './screens/Profile';
 import { Quiz } from './screens/Quiz';
 import { Review } from './screens/Review';
@@ -47,8 +48,11 @@ export function App({ bundle }: { bundle: Bundle }) {
 
   const lesson = bundle.lessons.find((l) => l.id === id);
   const lab = bundle.labs.find((l) => l.id === id);
+  const placement = bundle.placements.find((p) => String(p.phase) === id);
   const focused =
-    ((screen === 'lesson' || screen === 'quiz') && lesson) || (screen === 'lab' && lab);
+    ((screen === 'lesson' || screen === 'quiz') && lesson) ||
+    (screen === 'lab' && lab) ||
+    (screen === 'placement' && placement);
   return (
     <AppContext value={state}>
       {screen === 'lesson' && lesson ? (
@@ -57,6 +61,8 @@ export function App({ bundle }: { bundle: Bundle }) {
         <Quiz key={id} lesson={lesson} />
       ) : screen === 'lab' && lab ? (
         <Lab key={id} lab={lab} />
+      ) : screen === 'placement' && placement ? (
+        <Placement key={id} test={placement} />
       ) : screen === 'review' ? (
         <Review />
       ) : screen === 'glossary' ? (

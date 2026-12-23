@@ -99,6 +99,12 @@ export const questionSchema = z
 
 export const quizSchema = z.array(questionSchema);
 
+/** The test before a phase. A lesson counts as known when every question that names it is right. */
+export const placementSchema = z
+  .array(z.strictObject({ lessons: z.array(id).min(1), question: questionSchema }))
+  .min(10)
+  .max(15);
+
 export const glossarySchema = z.array(
   z.strictObject({
     id,
@@ -130,8 +136,12 @@ export const roadmapSchema = z.strictObject({
   ),
 });
 
-export const labSchema = z.strictObject({
+const LAB_XP = { lab: [100, 200], boss: [500, 500] } as const;
+
+const labFields = z.strictObject({
   id,
+  /** A boss is the project of a phase. It opens when every lesson of the phase is behind. */
+  kind: z.enum(['lab', 'boss']).default('lab'),
   phase: z.int().min(1),
   /** The lab uses everything up to this lesson, and is offered after it. */
   after: id,
@@ -139,15 +149,21 @@ export const labSchema = z.strictObject({
   status: z.enum(['draft', 'ready']),
   /** How long it takes, for example "2–3". */
   hours: z.string().min(1),
-  xp: z.int().min(100).max(200),
+  xp: z.int(),
   task: z.string().min(1),
   evidence: z.array(z.string().min(1)).min(1),
   rubric: z.array(z.strictObject({ id, criterion: z.string().min(1) })).min(1),
   sources,
 });
+export const labSchema = labFields.superRefine(({ kind, xp }, ctx) => {
+  const [min, max] = LAB_XP[kind];
+  if (xp < min || xp > max)
+    ctx.addIssue({ code: 'custom', path: ['xp'], message: `a ${kind} earns ${min}–${max} XP` });
+});
 
 export type LessonMeta = z.infer<typeof lessonMetaSchema>;
 export type Question = z.infer<typeof questionSchema>;
+export type PlacementQuestion = z.infer<typeof placementSchema>[number];
 export type Term = z.infer<typeof glossarySchema>[number];
 export type Roadmap = z.infer<typeof roadmapSchema>;
 export type Lab = z.infer<typeof labSchema>;

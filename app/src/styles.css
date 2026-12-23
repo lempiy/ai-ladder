@@ -669,6 +669,28 @@ blockquote {
   background: var(--surface-raised);
 }
 
+.known {
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+.known legend {
+  padding: 0;
+}
+.known label {
+  padding: 8px 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+.known input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
 @media (min-width: 900px) {
   .home {
     max-width: 1060px;

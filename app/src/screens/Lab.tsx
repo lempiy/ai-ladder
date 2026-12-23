@@ -1,11 +1,15 @@
 import type { BundleLab } from '@ai-ladder/tools/bundle';
+import { lessonsLeft, plural } from '../core/session';
 import { inOrder, type LabReview } from '../core/events';
 import { askClaude, labReviewRequest } from '../ui/claude';
 import { useApp } from '../ui/context';
 import { Prose, Sources } from '../ui/Prose';
+import { LAB_KIND } from './Home';
 
 export function Lab({ lab }: { lab: BundleLab }) {
-  const { events, progress } = useApp();
+  const { bundle, events, progress } = useApp();
+  const boss = lab.kind === 'boss';
+  const left = boss ? lessonsLeft(lab, bundle, progress) : 0;
   const passed = progress.passedLabs.has(lab.id);
   const [latest, ...earlier] = inOrder(events)
     .flatMap((e) =>
@@ -22,7 +26,7 @@ export function Lab({ lab }: { lab: BundleLab }) {
           ←
         </a>
         <span className="muted small">
-          Лабораторна, {lab.hours} год, {lab.xp} XP
+          {LAB_KIND[lab.kind]}, {lab.hours} год, {lab.xp} XP
         </span>
       </nav>
       <h1>{lab.title}</h1>
@@ -41,6 +45,13 @@ export function Lab({ lab }: { lab: BundleLab }) {
         </details>
       )}
 
+      {left > 0 && (
+        <p className="card">
+          Здати можна після всіх уроків етапу: лишилося {plural(left, 'урок', 'уроки', 'уроків')}.
+          Прочитати завдання варто вже зараз.
+        </p>
+      )}
+
       <Prose html={lab.html} />
 
       <h2>Що показати</h2>
@@ -50,14 +61,17 @@ export function Lab({ lab }: { lab: BundleLab }) {
         ))}
       </ul>
       <h2>Критерії</h2>
-      <p>Лабораторну зараховано, коли виконано всі. Без доказу критерій не зараховується.</p>
+      <p>
+        {boss ? 'Проєкт' : 'Лабораторну'} зараховано, коли виконано всі. Без доказу критерій не
+        зараховується.
+      </p>
       <ul>
         {lab.rubric.map((r) => (
           <li key={r.id}>{r.criterion}</li>
         ))}
       </ul>
 
-      {!passed && (
+      {!passed && !left && (
         <section className="card" aria-labelledby="submit-title">
           <h2 id="submit-title">Здати на перевірку</h2>
           <p>
@@ -67,7 +81,7 @@ export function Lab({ lab }: { lab: BundleLab }) {
           <button
             type="button"
             className="btn primary wide"
-            onClick={() => askClaude(labReviewRequest(lab.title, lab.id))}
+            onClick={() => askClaude(labReviewRequest(lab))}
           >
             Перевірити з Claude
           </button>

@@ -115,10 +115,13 @@ export function QuestionView({
   question: q,
   onSubmit,
   onNext,
+  onSkip,
 }: {
   question: Question;
-  onSubmit: (answer: Answer) => Promise<void>;
-  onNext: () => void;
+  onSubmit: (answer: Answer) => Promise<void> | void;
+  onNext?: () => void;
+  /** Makes it a placement question: it can be skipped, and the answer is not graded on the spot. */
+  onSkip?: () => void;
 }) {
   const options = q.type === 'numeric' ? [] : q.options;
   const [order] = useState(() => shuffled(options.length));
@@ -163,8 +166,9 @@ export function QuestionView({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (checked) return onNext();
+        if (checked) return onNext?.();
         if (answer === undefined) return;
+        if (onSkip) return void onSubmit(answer);
         setChecked(true);
         void onSubmit(answer);
       }}
@@ -218,8 +222,13 @@ export function QuestionView({
         )}
       </div>
       <button type="submit" className="btn primary wide" disabled={answer === undefined}>
-        {checked ? 'Далі' : 'Перевірити'}
+        {checked || onSkip ? 'Далі' : 'Перевірити'}
       </button>
+      {onSkip && (
+        <button type="button" className="btn ghost wide" onClick={onSkip}>
+          Не знаю
+        </button>
+      )}
     </form>
   );
 }

@@ -18,6 +18,10 @@ export const LEVELS = [
 export interface Progress {
   /** Lessons whose test is finished. */
   done: Set<string>;
+  /** Lessons skipped after the placement test. A lesson can be known and then done as well. */
+  known: Set<string>;
+  /** Phases whose placement test is finished. */
+  placed: Set<number>;
   /** Lessons read, with or without the test. */
   read: Set<string>;
   xp: number;
@@ -37,6 +41,8 @@ export interface Progress {
 export function computeProgress(events: AppEvent[], today: string): Progress {
   const read = new Set<string>();
   const done = new Set<string>();
+  const known = new Set<string>();
+  const placed = new Set<number>();
   const activeDays = new Set<string>();
   const answered = new Set<string>();
   const quizXp = new Map<string, number>();
@@ -80,6 +86,11 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
         if (verdict === 'passed' && !passedLabs.has(labId)) passedLabs.set(labId, xp);
         break;
       }
+      case 'placement_completed':
+        placed.add(e.payload.phase);
+        for (const id of e.payload.known) known.add(id);
+        activeDays.add(e.localDay);
+        break;
       case 'card_reviewed':
         reviews++;
         activeDays.add(e.localDay);
@@ -91,6 +102,8 @@ export function computeProgress(events: AppEvent[], today: string): Progress {
   const xp = read.size * XP.lesson + sum(quizXp) + sum(passedLabs) + reviews * XP.review;
   return {
     done,
+    known,
+    placed,
     read,
     xp,
     level: levelFor(xp),

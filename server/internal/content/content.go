@@ -35,8 +35,11 @@ type Phase struct {
 	Title   string `json:"title"`
 	Goal    string `json:"goal"`
 	Modules []struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
+		ID      string `json:"id"`
+		Title   string `json:"title"`
+		Lessons []struct {
+			ID string `json:"id"`
+		} `json:"lessons"`
 	} `json:"modules"`
 }
 
@@ -65,9 +68,14 @@ type Lesson struct {
 	Questions []Question `json:"questions"`
 }
 
+// Boss is the kind of a lab that is the project of its phase.
+const Boss = "boss"
+
 // Lab is a practical task that Claude reviews.
 type Lab struct {
 	ID       string      `json:"id"`
+	Kind     string      `json:"kind"`
+	Phase    int         `json:"phase"`
 	After    string      `json:"after"`
 	Title    string      `json:"title"`
 	XP       int         `json:"xp"`

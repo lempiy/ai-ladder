@@ -33,13 +33,14 @@ const (
 // eventTypes mirrors EventBody in app/src/core/events.ts. Deploy the server before the app
 // when adding one: the app keeps sending an event until the server accepts it.
 var eventTypes = map[string]bool{
-	"lesson_completed": true,
-	"quiz_answered":    true,
-	"quiz_completed":   true,
-	"card_added":       true,
-	"card_reviewed":    true,
-	"card_removed":     true,
-	"profile_saved":    true,
+	"lesson_completed":    true,
+	"quiz_answered":       true,
+	"quiz_completed":      true,
+	"card_added":          true,
+	"card_reviewed":       true,
+	"card_removed":        true,
+	"profile_saved":       true,
+	"placement_completed": true,
 }
 
 type api struct {

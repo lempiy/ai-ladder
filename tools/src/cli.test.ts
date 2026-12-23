@@ -9,6 +9,8 @@ const REAL = resolve(import.meta.dirname, '../../content');
 const LESSON = 'lessons/1/p1-l01-tokens.md';
 const QUIZ = 'quizzes/p1-l01-tokens.yaml';
 const LAB = 'labs/p1-lab1-local-model.yaml';
+const BOSS = 'labs/p1-boss-provider-choice.yaml';
+const PLACEMENT = 'placement/1.yaml';
 let dir: string;
 
 beforeEach(async () => {
@@ -112,6 +114,23 @@ describe('validate rejects', () => {
       'file name must match',
     ],
     ['a criterion defined twice', LAB, '- id: method', '- id: data', 'criterion "data"'],
+    ['a boss with the XP of a lab', BOSS, 'xp: 500', 'xp: 200', 'a boss earns 500'],
+    ['a lab with the XP of a boss', LAB, 'xp: 150', 'xp: 500', 'a lab earns 100–200'],
+    [
+      'a placement test that forgets a lesson',
+      PLACEMENT,
+      '[p1-l08-kv-cache]',
+      '[p1-l05-gpu-memory]',
+      'no question checks lesson "p1-l08-kv-cache"',
+    ],
+    [
+      'a placement test for a lesson of another phase',
+      PLACEMENT,
+      '[p1-l08-kv-cache]',
+      '[p1-l08-kv-cache, p2-l01-nope]',
+      'no lesson "p2-l01-nope" in phase 1',
+    ],
+    ['a placement question defined twice', PLACEMENT, 'id: weights', 'id: tokens', '"tokens"'],
     ['a term defined twice', 'glossary.yaml', '- id: tokenizer', '- id: token', 'defined twice'],
   ];
   test.each(cases)('%s', async (_name, file, from, to, message) => {
@@ -151,11 +170,17 @@ test('build leaves drafts out unless asked, and versions follow content', async 
     return JSON.parse(await readFile(out, 'utf8')) as Bundle;
   };
   await edit(LESSON, 'status: draft', 'status: ready');
-  expect(await build()).toMatchObject({ lessons: [{ id: 'p1-l01-tokens' }], labs: [] });
+  expect(await build()).toMatchObject({
+    lessons: [{ id: 'p1-l01-tokens' }],
+    labs: [],
+    placements: [],
+  });
 
   const first = await build('--drafts');
   expect(first.lessons.length).toBeGreaterThan(1);
   expect(first.labs[0]?.html).toContain('<pre role="group"');
+  expect(first.labs.map((l) => l.kind)).toEqual(['lab', 'boss']);
+  expect(first.placements[0]?.questions).toHaveLength(15);
   expect((await build('--drafts')).version).toBe(first.version);
   await edit(QUIZ, 'answer: 0', 'answer: 1');
   expect((await build('--drafts')).version).not.toBe(first.version);
